@@ -1,0 +1,11 @@
+# Only the website goes to GitHub. Everything else stays on this computer
+# (notes, the build prompt, original photos and screenshots).
+/*
+!/.gitignore
+!/index.html
+!/web.html
+!/app.html
+!/css/
+!/js/
+!/data/
+!/assets/

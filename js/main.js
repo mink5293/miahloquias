@@ -1,0 +1,759 @@
+/* ==========================================================================
+   Miah Mae Loquias portfolio: interactions
+   Plain JavaScript, no libraries. Content lives in data/projects.js.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var DISCIPLINES = window.DISCIPLINES || [];
+  var PROJECTS = window.PROJECTS || [];
+  var STAGES = window.STAGES || [];
+
+  var reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+  function reduceMotion() { return reduceMotionQuery.matches; }
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function icon(name, extra) {
+    return '<svg class="icon' + (extra ? " " + extra : "") + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>';
+  }
+  function disciplineById(id) {
+    for (var i = 0; i < DISCIPLINES.length; i++) if (DISCIPLINES[i].id === id) return DISCIPLINES[i];
+    return null;
+  }
+  function projectById(id) {
+    for (var i = 0; i < PROJECTS.length; i++) if (PROJECTS[i].id === id) return PROJECTS[i];
+    return null;
+  }
+  function projectsFor(discId) {
+    return PROJECTS.filter(function (p) { return discId === "all" || p.disciplines.indexOf(discId) !== -1; });
+  }
+  function scrollToEl(el) {
+    el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  }
+  // Each discipline has its own page, named after its id: web.html, app.html
+  function pageFor(discId) { return discId + ".html"; }
+
+  // Set on the discipline pages (<body data-discipline="app">), empty on the home page
+  var PAGE_ID = document.body.getAttribute("data-discipline");
+  var pageProjects = PAGE_ID ? projectsFor(PAGE_ID) : PROJECTS;
+
+  /* ----------------------------------------------------------------------
+     1. Live clock (Asia/Manila)
+     ---------------------------------------------------------------------- */
+  function initClock() {
+    var targets = $$("[data-clock]");
+    if (!targets.length) return;
+    var fmt;
+    try {
+      fmt = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit", hour12: true });
+    } catch (e) { fmt = null; }
+    var last = "";
+    function tick() {
+      var now = new Date();
+      var text;
+      if (fmt) {
+        text = fmt.format(now);
+      } else {
+        // Fallback: UTC+8 by hand
+        var d = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000);
+        var h = d.getHours(), m = d.getMinutes();
+        text = ((h % 12) || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM");
+      }
+      if (text !== last) {
+        last = text;
+        targets.forEach(function (t) { t.textContent = text; });
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+    var year = $("[data-year]");
+    if (year) year.textContent = String(new Date().getFullYear());
+  }
+
+  /* ----------------------------------------------------------------------
+     2. Header: scrolled state, mobile menu, scroll spy
+     ---------------------------------------------------------------------- */
+  function initNav() {
+    var header = $(".site-header");
+    var toggle = $(".nav__toggle");
+    var links = $("#nav-links");
+
+    function onScroll() { header.classList.toggle("is-scrolled", window.scrollY > 12); }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    function setMenu(open) {
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      toggle.querySelector("use").setAttribute("href", open ? "#i-close" : "#i-menu");
+      header.classList.toggle("menu-open", open);
+    }
+    toggle.addEventListener("click", function () {
+      setMenu(toggle.getAttribute("aria-expanded") !== "true");
+    });
+    links.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setMenu(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && header.classList.contains("menu-open")) {
+        setMenu(false);
+        toggle.focus();
+      }
+    });
+    window.matchMedia("(min-width: 960px)").addEventListener("change", function (mq) {
+      if (mq.matches) setMenu(false);
+    });
+
+    // Scroll spy (home page only; discipline pages keep "Work" highlighted)
+    var navLinks = $$("[data-nav]");
+    if (PAGE_ID || !("IntersectionObserver" in window)) return;
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var id = entry.target.id;
+        navLinks.forEach(function (a) {
+          var on = a.getAttribute("data-nav") === id;
+          a.classList.toggle("is-active", on);
+          if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+        });
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    ["home", "work", "projects", "journey", "contact"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) spy.observe(el);
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     3. Hero role cycler (type and delete)
+     ---------------------------------------------------------------------- */
+  function initRoles() {
+    var el = $("[data-role]");
+    if (!el) return;
+    var tag = el.parentElement;
+    var roles = ["Full-Stack Developer", "UI/UX Designer", "Frontend Developer", "Web Developer", "App Developer"];
+    var i = 0, timer = null, running = true;
+
+    function schedule(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); }
+
+    function typeIn(word, n) {
+      if (!running) return;
+      el.textContent = word.slice(0, n);
+      if (n < word.length) schedule(function () { typeIn(word, n + 1); }, 70);
+      else { tag.classList.add("is-done"); schedule(eraseOut, 2000); }
+    }
+    function eraseOut() {
+      if (!running) return;
+      tag.classList.remove("is-done");
+      var txt = el.textContent;
+      if (txt.length > 0) {
+        el.textContent = txt.slice(0, -1);
+        schedule(eraseOut, 35);
+      } else {
+        i = (i + 1) % roles.length;
+        tag.setAttribute("data-index", String(i));
+        schedule(function () { typeIn(roles[i], 1); }, 220);
+      }
+    }
+    function swapStatic() {
+      if (!running) return;
+      i = (i + 1) % roles.length;
+      el.textContent = roles[i];
+      tag.setAttribute("data-index", String(i));
+      schedule(swapStatic, 3000);
+    }
+    function start() {
+      running = true;
+      if (reduceMotion()) { el.textContent = roles[i]; tag.classList.add("is-done"); schedule(swapStatic, 3000); }
+      else schedule(eraseOut, 2000);
+    }
+    function stop() { running = false; clearTimeout(timer); }
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) stop(); else start();
+    });
+    reduceMotionQuery.addEventListener("change", function () { stop(); el.textContent = roles[i]; start(); });
+    tag.setAttribute("data-index", "0");
+    start();
+  }
+
+  /* ----------------------------------------------------------------------
+     4. Doors, filters, project cards and discipline pages
+     ---------------------------------------------------------------------- */
+  var currentFilter = "all";
+  var doorPanel, doorsWrap, filtersWrap, projectsWrap, filterStatus;
+  var activeDoor = null;
+  var lastPointer = "mouse";
+  var wasOpenOnPress = false;
+
+  function renderDoors() {
+    doorsWrap = $("[data-doors]");
+    doorPanel = $("[data-door-panel]");
+    if (!doorsWrap) return;
+
+    doorsWrap.innerHTML = DISCIPLINES.map(function (d, idx) {
+      var count = projectsFor(d.id).length;
+      return (
+        '<a class="door reveal" href="' + esc(pageFor(d.id)) + '" data-door="' + esc(d.id) + '" style="--i:' + idx + '"' +
+        ' aria-describedby="door-hint">' +
+          '<span class="door__frame">' +
+            '<span class="door__inside" aria-hidden="true">' +
+              '<span class="door__light"></span>' +
+              icon(d.icon, "door__icon") +
+              '<span class="door__count">' + count + ' projects</span>' +
+            '</span>' +
+            '<span class="door__leaf" aria-hidden="true">' +
+              '<span class="door__panel door__panel--top"></span>' +
+              '<span class="door__panel door__panel--bottom"></span>' +
+              '<span class="door__knob"></span>' +
+            '</span>' +
+          '</span>' +
+          '<span class="door__label"><span class="door__num" aria-hidden="true">0' + (idx + 1) + '</span>' + esc(d.label) + '</span>' +
+        '</a>'
+      );
+    }).join("") + '<p id="door-hint" class="sr-only">Opens the page for this discipline.</p>';
+
+    var doors = $$(".door", doorsWrap);
+    var hoverTimer = 0;
+
+    doors.forEach(function (door, idx) {
+      var id = door.getAttribute("data-door");
+      door.addEventListener("pointerdown", function (e) {
+        lastPointer = e.pointerType || "mouse";
+        wasOpenOnPress = activeDoor === id;
+      });
+      // A short pause, so sweeping the mouse along the row does not flap every door
+      door.addEventListener("mouseenter", function () {
+        if (!finePointerQuery.matches) return;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(function () { setActiveDoor(id); }, 90);
+      });
+      door.addEventListener("mouseleave", function () { clearTimeout(hoverTimer); });
+      door.addEventListener("focus", function () { clearTimeout(hoverTimer); setActiveDoor(id); });
+      door.addEventListener("click", function (e) {
+        // On touch, the first tap opens the door and shows what is inside;
+        // tapping the open door again (or the panel button) goes to its page.
+        // Otherwise the link is followed as normal.
+        if (lastPointer === "touch" && !wasOpenOnPress) {
+          e.preventDefault();
+          setActiveDoor(id);
+        }
+        lastPointer = "mouse";
+      });
+      door.addEventListener("keydown", function (e) {
+        var next = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") next = doors[(idx + 1) % doors.length];
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = doors[(idx - 1 + doors.length) % doors.length];
+        if (e.key === "Home") next = doors[0];
+        if (e.key === "End") next = doors[doors.length - 1];
+        if (next) { e.preventDefault(); next.focus(); }
+      });
+    });
+
+    doorsWrap.addEventListener("mouseleave", function () {
+      if (finePointerQuery.matches && !doorsWrap.contains(document.activeElement)) closeDoors();
+    });
+    doorsWrap.addEventListener("focusout", function (e) {
+      if (!doorsWrap.contains(e.relatedTarget) && !(doorPanel && doorPanel.contains(e.relatedTarget))) closeDoors();
+    });
+
+    renderPanel(null);
+  }
+
+  function closeDoors() {
+    activeDoor = null;
+    $$(".door", doorsWrap).forEach(function (d) { d.classList.remove("is-open"); });
+    doorsWrap.classList.remove("has-open");
+  }
+
+  function setActiveDoor(id) {
+    if (activeDoor === id) return;
+    activeDoor = id;
+    $$(".door", doorsWrap).forEach(function (d) {
+      d.classList.toggle("is-open", d.getAttribute("data-door") === id);
+    });
+    doorsWrap.classList.add("has-open");
+    renderPanel(id);
+  }
+
+  // Every view is rendered once; switching doors only changes which one is shown
+  function renderPanel(id) {
+    if (!doorPanel) return;
+    if (!$(".door-panel__view", doorPanel)) {
+      doorPanel.innerHTML = [null].concat(DISCIPLINES).map(function (d) {
+        return '<div class="door-panel__view" data-view="' + (d ? esc(d.id) : "") + '">' + panelView(d) + '</div>';
+      }).join("");
+    }
+    $$(".door-panel__view", doorPanel).forEach(function (v) {
+      v.classList.toggle("is-active", v.getAttribute("data-view") === (id || ""));
+    });
+    if (id) doorPanel.setAttribute("data-active", id);
+    else doorPanel.removeAttribute("data-active");
+  }
+
+  function panelView(d) {
+    if (!d) {
+      return (
+        '<p class="door-panel__kicker">' + icon("sparkle", "icon--sm") + ' Pick a door</p>' +
+        '<h3 class="door-panel__title">Two rooms, one studio.</h3>' +
+        '<p class="door-panel__text">Every project starts with research and design, then becomes code that holds up on any screen.</p>' +
+        '<ul class="door-panel__mini">' + DISCIPLINES.map(function (x) {
+          return '<li>' + icon(x.icon, "icon--sm") + esc(x.label) + '</li>';
+        }).join("") + '</ul>'
+      );
+    }
+    var list = projectsFor(d.id);
+    return (
+      '<p class="door-panel__kicker">' + icon(d.icon, "icon--sm") + ' Behind this door</p>' +
+      '<h3 class="door-panel__title">' + esc(d.label) + '</h3>' +
+      '<p class="door-panel__text">' + esc(d.tagline) + '</p>' +
+      '<ul class="door-panel__list">' + d.does.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' +
+      '<p class="door-panel__projects"><span>Projects:</span> ' + list.map(function (p) { return esc(p.short); }).join(", ") + '</p>' +
+      '<a class="btn btn--primary btn--sm" href="' + esc(pageFor(d.id)) + '">See ' + list.length + ' ' + esc(d.short) + ' projects ' + icon("arrow-right") + '</a>'
+    );
+  }
+
+  function renderFilters() {
+    filtersWrap = $("[data-filters]");
+    filterStatus = $("[data-filter-status]");
+    if (!filtersWrap) return;
+    var opts = [{ id: "all", short: "All" }].concat(DISCIPLINES);
+    filtersWrap.innerHTML = opts.map(function (o) {
+      return '<button class="chip" type="button" data-filter="' + esc(o.id) + '" aria-pressed="' + (o.id === "all") + '">' +
+        esc(o.short) + ' <span class="chip__count">' + projectsFor(o.id).length + '</span></button>';
+    }).join("");
+    filtersWrap.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-filter]");
+      if (b) setFilter(b.getAttribute("data-filter"), true);
+    });
+  }
+
+  function setFilter(id, announce) {
+    currentFilter = id;
+    $$("[data-filter]", filtersWrap).forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-filter") === id));
+    });
+    var shown = 0;
+    $$(".project", projectsWrap).forEach(function (card) {
+      var discs = card.getAttribute("data-disciplines").split(" ");
+      var match = id === "all" || discs.indexOf(id) !== -1;
+      if (match) {
+        shown++;
+        card.hidden = false;
+        card.classList.remove("is-filtered-in");
+        // restart the entrance animation
+        void card.offsetWidth;
+        card.classList.add("is-filtered-in");
+        card.classList.add("is-visible");
+      } else {
+        card.hidden = true;
+      }
+    });
+    if (announce && filterStatus) {
+      var d = disciplineById(id);
+      filterStatus.textContent = id === "all"
+        ? "Showing all " + shown + " projects."
+        : "Showing " + shown + " " + d.label + " projects.";
+    }
+  }
+
+  function kapeneroScreen(big) {
+    return (
+      '<div class="kape' + (big ? " kape--big" : "") + '" role="img" aria-label="Styled preview of the Kapenero Coffee Shop website: espresso-brown header, a bahay kubo roof and the line Coffee with a view">' +
+        '<div class="kape__nav"><span class="kape__logo">Kapenero</span><span class="kape__links"><i></i><i></i><i></i><i></i></span></div>' +
+        '<div class="kape__hero">' +
+          '<div class="kape__copy"><span class="kape__eyebrow">San Jose, Antique</span><span class="kape__h">Coffee with<br>a view.</span><span class="kape__btn">View menu</span></div>' +
+          '<div class="kape__art"><span class="kape__sun"></span><span class="kape__hill kape__hill--1"></span><span class="kape__hill kape__hill--2"></span><span class="kape__roof"></span><span class="kape__hut"></span></div>' +
+        '</div>' +
+        '<div class="kape__cards"><i></i><i></i><i></i></div>' +
+      '</div>'
+    );
+  }
+
+  function deviceMarkup(p, opts) {
+    opts = opts || {};
+    var lazy = opts.eager ? "" : ' loading="lazy"';
+    var cover = p.images[0];
+    var screen;
+    if (p.placeholder === "kapenero") {
+      screen = kapeneroScreen(false);
+    } else {
+      var crop = p.coverCrop
+        ? ' class="is-cropped" style="--crop-top:' + (+p.coverCrop.top || 0) + ';--crop-bottom:' + (+p.coverCrop.bottom || 0) + ';--crop-x:' + (+p.coverCrop.x || 0) + '"'
+        : "";
+      screen = '<img src="' + esc(p.cover) + '"' + crop + ' width="' + cover.w + '" height="' + cover.h + '" alt="' + esc(cover.alt) + '"' + lazy + ' decoding="async">';
+    }
+    if (p.device === "phone") {
+      return '<div class="device device--phone"><div class="device__screen"><span class="device__notch" aria-hidden="true"></span>' + screen + '</div></div>';
+    }
+    if (p.device === "tablet") {
+      return '<div class="device device--tablet"><div class="device__screen">' + screen + '</div></div>';
+    }
+    return '<div class="device device--laptop"><div class="device__lid"><span class="device__cam" aria-hidden="true"></span><div class="device__screen">' + screen + '</div></div><div class="device__base" aria-hidden="true"></div></div>';
+  }
+
+  function renderProjects() {
+    projectsWrap = $("[data-projects]");
+    if (!projectsWrap) return;
+    projectsWrap.innerHTML = pageProjects.map(function (p, idx) {
+      var discLabels = p.disciplines.map(function (id) {
+        var d = disciplineById(id);
+        return d ? '<li class="disc disc--' + esc(id) + '">' + esc(d.short) + '</li>' : "";
+      }).join("");
+      return (
+        '<article class="project glass reveal' + (p.featured ? " project--featured" : "") + (idx % 2 ? " project--flip" : "") + '"' +
+        ' id="project-' + esc(p.id) + '" data-disciplines="' + esc(p.disciplines.join(" ")) + '" aria-labelledby="ptitle-' + esc(p.id) + '">' +
+          '<div class="project__stage project__stage--' + esc(p.device) + '">' +
+            '<span class="project__index" aria-hidden="true">' + (idx < 9 ? "0" : "") + (idx + 1) + '</span>' +
+            deviceMarkup(p, { eager: idx === 0 }) +
+          '</div>' +
+          '<div class="project__info">' +
+            '<p class="project__context">' + (p.featured ? '<span class="badge">' + icon("cap", "icon--sm") + ' Capstone</span>' : "") + esc(p.context) + '</p>' +
+            '<h3 class="project__title" id="ptitle-' + esc(p.id) + '">' + esc(p.title) + '</h3>' +
+            '<p class="project__summary">' + esc(p.summary) + '</p>' +
+            '<p class="project__role"><span>My role</span>' + esc(p.role) + '</p>' +
+            '<ul class="project__discs" aria-label="Disciplines">' + discLabels + '</ul>' +
+            '<ul class="tags" aria-label="Tech and topics">' + p.tags.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' +
+            '<button class="btn btn--ghost project__cta" type="button" data-open="' + esc(p.id) + '">View case study<span class="sr-only">: ' + esc(p.short) + '</span> ' + icon("arrow-right") + '</button>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+
+    projectsWrap.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-open]");
+      if (b) openModal(b.getAttribute("data-open"), b);
+    });
+
+    // Spotlight that follows the cursor on glass cards (mouse only)
+    projectsWrap.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse" || reduceMotion()) return;
+      var card = e.target.closest(".project");
+      if (!card) return;
+      var r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+      card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+    });
+  }
+
+  // Heading, skill list and "other doors" links on web.html and app.html
+  function renderDisciplinePage() {
+    var d = PAGE_ID ? disciplineById(PAGE_ID) : null;
+    if (!d) return;
+    var words = d.label.split(" ");
+    var last = words.pop();
+    $("[data-page-title]").innerHTML = esc(words.join(" ")) + ' <span class="grad-text">' + esc(last) + '</span>';
+    $("[data-page-tagline]").textContent = d.tagline;
+    $("[data-page-does]").innerHTML = d.does.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("");
+    $("[data-page-count]").textContent = pageProjects.length + " " + d.short + " projects.";
+    $("[data-other-doors]").innerHTML = DISCIPLINES.filter(function (x) { return x.id !== d.id; }).map(function (x) {
+      return '<li><a class="other-door glass" href="' + esc(pageFor(x.id)) + '">' +
+        icon(x.icon) +
+        '<span class="other-door__text"><span class="other-door__title">' + esc(x.label) + '</span>' +
+        '<span class="other-door__count">' + projectsFor(x.id).length + ' projects</span></span>' +
+        icon("arrow-right") +
+        '</a></li>';
+    }).join("");
+  }
+
+  /* ----------------------------------------------------------------------
+     5. Journey timeline
+     ---------------------------------------------------------------------- */
+  function renderTimeline() {
+    var wrap = $("[data-timeline]");
+    if (!wrap) return;
+    var sorted = PROJECTS.slice().sort(function (a, b) { return (a.journeyOrder || 99) - (b.journeyOrder || 99); });
+    wrap.innerHTML = STAGES.map(function (s, sIdx) {
+      var items = sorted.filter(function (p) { return p.stage === s.id; });
+      if (!items.length) return "";
+      return (
+        '<li class="timeline__stage reveal">' +
+          '<div class="timeline__marker" aria-hidden="true"><span>' + (sIdx + 1) + '</span></div>' +
+          '<div class="timeline__content">' +
+            '<h3 class="timeline__label">' + esc(s.label) + '</h3>' +
+            '<p class="timeline__note">' + esc(s.note) + '</p>' +
+            '<ol class="timeline__items">' + items.map(function (p) {
+              var img = p.images[0];
+              var thumb = p.placeholder === "kapenero"
+                ? '<span class="tl-thumb tl-thumb--kape" aria-hidden="true">K</span>'
+                : '<img class="tl-thumb" src="' + esc(img.src) + '" width="' + img.w + '" height="' + img.h + '" alt="" loading="lazy" decoding="async">';
+              return (
+                '<li><button class="tl-item glass" type="button" data-open="' + esc(p.id) + '">' +
+                  thumb +
+                  '<span class="tl-item__text"><span class="tl-item__title">' + esc(p.short) + (p.year ? ' <span class="tl-item__year">' + esc(p.year) + '</span>' : "") + '</span>' +
+                  '<span class="tl-item__ctx">' + esc(p.context) + '</span></span>' +
+                  icon("arrow-up-right", "tl-item__arrow") +
+                  '<span class="sr-only">Open case study</span>' +
+                '</button></li>'
+              );
+            }).join("") + '</ol>' +
+          '</div>' +
+        '</li>'
+      );
+    }).join("");
+
+    wrap.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-open]");
+      if (b) openModal(b.getAttribute("data-open"), b);
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     6. Case-study modal: gallery, focus trap, Esc to close
+     ---------------------------------------------------------------------- */
+  var modal, modalBody, lastTrigger = null, galleryIndex = 0, galleryProject = null, closeTimer = null;
+  var FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+  function initModal() {
+    modal = $("[data-modal]");
+    modalBody = $("[data-modal-body]");
+    if (!modal) return;
+
+    modal.addEventListener("click", function (e) {
+      if (e.target.closest("[data-modal-close]")) closeModal();
+      var t = e.target.closest("[data-thumb]");
+      if (t) showImage(parseInt(t.getAttribute("data-thumb"), 10));
+      if (e.target.closest("[data-gal-prev]")) showImage(galleryIndex - 1);
+      if (e.target.closest("[data-gal-next]")) showImage(galleryIndex + 1);
+      if (e.target.closest("[data-back-doors]")) {
+        if (!doorsWrap) { location.href = "index.html#work"; return; }
+        closeModal(true);
+        var work = document.getElementById("work");
+        scrollToEl(work);
+        var first = $(".door", doorsWrap);
+        if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, reduceMotion() ? 0 : 450);
+      }
+      var nxt = e.target.closest("[data-next-project]");
+      if (nxt) openModal(nxt.getAttribute("data-next-project"), lastTrigger, true);
+    });
+
+    // On the document: clicking plain text moves focus out of the dialog
+    document.addEventListener("keydown", function (e) {
+      if (modal.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
+      if (e.key === "Tab") trapFocus(e);
+      var inGallery = e.target.closest && e.target.closest("[data-gallery]");
+      if (inGallery && galleryProject && galleryProject.images.length > 1) {
+        if (e.key === "ArrowRight") { e.preventDefault(); showImage(galleryIndex + 1, true); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); showImage(galleryIndex - 1, true); }
+      }
+    });
+
+    // Open from URL hash, e.g. index.html#case-litera
+    window.addEventListener("hashchange", openFromHash);
+    openFromHash();
+  }
+
+  function openFromHash() {
+    var m = /^#case-(.+)$/.exec(location.hash);
+    if (m && projectById(m[1]) && modal.hidden) openModal(m[1], null);
+  }
+
+  function trapFocus(e) {
+    var items = $$(FOCUSABLE, modal).filter(function (el) { return el.offsetParent !== null || el === document.activeElement; });
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
+  }
+
+  function setInert(on) {
+    [$(".site-header"), $("#main"), $("#contact"), $(".skip-link"), $(".to-top")].forEach(function (el) {
+      if (!el) return;
+      if (on) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); }
+      else { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); }
+    });
+  }
+
+  function buildModal(p) {
+    var hasGallery = p.images && p.images.length;
+    var discs = p.disciplines.map(function (id) {
+      var d = disciplineById(id);
+      return d ? '<li class="disc disc--' + esc(id) + '">' + esc(d.label) + '</li>' : "";
+    }).join("");
+    var idx = pageProjects.indexOf(p);
+    var next = pageProjects[(idx + 1) % pageProjects.length];
+
+    var gallery;
+    if (hasGallery) {
+      var first = p.images[0];
+      gallery =
+        '<div class="gallery" data-gallery>' +
+          '<figure class="gallery__main">' +
+            '<div class="gallery__frame">' +
+              '<img data-gal-img src="' + esc(first.src) + '" width="' + first.w + '" height="' + first.h + '" alt="' + esc(first.alt) + '" decoding="async">' +
+            '</div>' +
+            (p.images.length > 1
+              ? '<button class="gallery__nav gallery__nav--prev icon-btn" type="button" data-gal-prev aria-label="Previous image">' + icon("arrow-left") + '</button>' +
+                '<button class="gallery__nav gallery__nav--next icon-btn" type="button" data-gal-next aria-label="Next image">' + icon("arrow-right") + '</button>'
+              : "") +
+            '<figcaption class="gallery__caption"><span data-gal-count>1 / ' + p.images.length + '</span> <span data-gal-cap>' + esc(first.alt) + '</span></figcaption>' +
+          '</figure>' +
+          (p.images.length > 1
+            ? '<div class="gallery__thumbs" role="group" aria-label="Choose an image">' + p.images.map(function (im, i) {
+                return '<button class="gallery__thumb" type="button" data-thumb="' + i + '" aria-label="Image ' + (i + 1) + ' of ' + p.images.length + '" aria-pressed="' + (i === 0) + '">' +
+                  '<img src="' + esc(im.src) + '" width="' + im.w + '" height="' + im.h + '" alt="" loading="lazy" decoding="async"></button>';
+              }).join("") + '</div>'
+            : "") +
+        '</div>';
+    } else if (p.placeholder === "kapenero") {
+      gallery = '<div class="gallery"><div class="gallery__frame gallery__frame--kape">' + kapeneroScreen(true) + '</div>' +
+        '<p class="gallery__note">Screenshots coming soon. This is a styled preview in the site\'s coffee palette.</p></div>';
+    } else {
+      gallery = "";
+    }
+
+    var links = (p.links || []).map(function (l) {
+      return '<a class="btn btn--ghost btn--sm" href="' + esc(l.href) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + ' ' + icon("arrow-up-right") + '<span class="sr-only"> (opens in a new tab)</span></a>';
+    }).join("");
+
+    return (
+      '<header class="case__head">' +
+        '<p class="case__context">' + (p.featured ? '<span class="badge">' + icon("cap", "icon--sm") + ' Capstone</span>' : "") + esc(p.context) + '</p>' +
+        '<h2 class="case__title" id="case-title" tabindex="-1">' + esc(p.title) + '</h2>' +
+        '<p class="case__summary">' + esc(p.summary) + '</p>' +
+        '<ul class="project__discs" aria-label="Disciplines">' + discs + '</ul>' +
+      '</header>' +
+      gallery +
+      '<div class="case__grid">' +
+        '<section class="case__block"><h3>' + icon("sparkle", "icon--sm") + ' The problem</h3><p>' + esc(p.problem) + '</p></section>' +
+        '<section class="case__block"><h3>' + icon("sparkle", "icon--sm") + ' The solution</h3><p>' + esc(p.solution) + '</p></section>' +
+        '<section class="case__block case__block--wide"><h3>' + icon("sparkle", "icon--sm") + ' Key features</h3><ul class="case__features">' +
+          p.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join("") + '</ul></section>' +
+        '<section class="case__block"><h3>' + icon("sparkle", "icon--sm") + ' My role</h3><p>' + esc(p.role) + '</p>' +
+          '<ul class="tags">' + p.tags.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul></section>' +
+      '</div>' +
+      '<footer class="case__foot">' +
+        '<button class="btn btn--primary" type="button" data-back-doors>' + icon("arrow-left") + ' Back to the doors</button>' +
+        links +
+        '<button class="btn btn--ghost" type="button" data-next-project="' + esc(next.id) + '">Next: ' + esc(next.short) + ' ' + icon("arrow-right") + '</button>' +
+      '</footer>'
+    );
+  }
+
+  function showImage(i, focusThumb) {
+    var p = galleryProject;
+    if (!p || !p.images.length) return;
+    var n = p.images.length;
+    galleryIndex = (i + n) % n;
+    var im = p.images[galleryIndex];
+    var img = $("[data-gal-img]", modal);
+    var frame = img.parentElement;
+    frame.classList.remove("is-swapping");
+    void frame.offsetWidth;
+    frame.classList.add("is-swapping");
+    img.src = im.src;
+    img.width = im.w;
+    img.height = im.h;
+    img.alt = im.alt;
+    $("[data-gal-count]", modal).textContent = (galleryIndex + 1) + " / " + n;
+    $("[data-gal-cap]", modal).textContent = im.alt;
+    var thumbHasFocus = document.activeElement && document.activeElement.hasAttribute("data-thumb");
+    $$("[data-thumb]", modal).forEach(function (t, k) {
+      t.setAttribute("aria-pressed", String(k === galleryIndex));
+      if (k === galleryIndex && focusThumb && thumbHasFocus) t.focus();
+    });
+  }
+
+  function openModal(id, trigger, replacing) {
+    var p = projectById(id);
+    if (!p || !modal) return;
+    clearTimeout(closeTimer);
+    if (!replacing) lastTrigger = trigger || document.activeElement;
+    galleryProject = p;
+    galleryIndex = 0;
+    modalBody.innerHTML = buildModal(p);
+    modalBody.scrollTop = 0;
+    $(".modal__dialog", modal).scrollTop = 0;
+
+    if (modal.hidden) {
+      modal.hidden = false;
+      document.documentElement.classList.add("modal-open");
+      setInert(true);
+      void modal.offsetWidth;
+      modal.classList.add("is-open");
+    }
+    if (history.replaceState) history.replaceState(null, "", "#case-" + p.id);
+    var title = $("#case-title", modal);
+    if (title) title.focus({ preventScroll: true });
+  }
+
+  function closeModal(skipFocus) {
+    if (!modal || modal.hidden) return;
+    modal.classList.remove("is-open");
+    document.documentElement.classList.remove("modal-open");
+    setInert(false);
+    if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+    var done = function () { modal.hidden = true; modalBody.innerHTML = ""; galleryProject = null; };
+    if (reduceMotion()) done(); else closeTimer = setTimeout(done, 260);
+    if (!skipFocus && lastTrigger && document.contains(lastTrigger)) lastTrigger.focus({ preventScroll: true });
+    lastTrigger = null;
+  }
+
+  /* ----------------------------------------------------------------------
+     Back to top: appears once you have scrolled most of a screen
+     ---------------------------------------------------------------------- */
+  function initToTop() {
+    var btn = $("[data-to-top]");
+    if (!btn) return;
+    function update() { btn.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.75); }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    btn.addEventListener("click", function () {
+      // Move keyboard focus to the top as well, not only the view
+      var brand = $(".brand");
+      if (brand) brand.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     7. Scroll reveal
+     ---------------------------------------------------------------------- */
+  function initReveal() {
+    var els = $$(".reveal");
+    if (reduceMotion() || !("IntersectionObserver" in window)) {
+      els.forEach(function (el) { el.classList.add("is-visible"); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    els.forEach(function (el) { io.observe(el); });
+    reduceMotionQuery.addEventListener("change", function () {
+      if (reduceMotion()) els.forEach(function (el) { el.classList.add("is-visible"); });
+    });
+  }
+
+  /* ----------------------------------------------------------------------
+     Boot
+     ---------------------------------------------------------------------- */
+  initClock();
+  initNav();
+  initRoles();
+  renderDoors();
+  renderFilters();
+  renderDisciplinePage();
+  renderProjects();
+  renderTimeline();
+  initModal();
+  initToTop();
+  initReveal();
+})();
