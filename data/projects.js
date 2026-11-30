@@ -1,11 +1,11 @@
 /* ==========================================================================
    Portfolio content: edit this file to change what the site shows.
 
-   DISCIPLINES  -> the two doors in the "Magic happens behind the doors" section.
+   DISCIPLINES  -> the Web and App doors ("Explore my work and credentials", Home and Work pages).
    PROJECTS     -> every project card, case study and timeline entry.
    CERTIFICATES -> the third door and certificates.html (at the end of this file).
    HOME_FEATURED -> the 3 projects previewed on the home page (just before TOOLS).
-   TOOLS        -> the "Tools I've used" strip on the home page.
+   TOOLS        -> the "Tools I've used" strip on the home page (logos in assets/img/tools/).
 
    Project fields
    - id          unique, lowercase, used in links: projects.html#case-litera opens the case study
@@ -288,29 +288,30 @@ window.PROJECTS = [
 window.HOME_FEATURED = ["litera", "aics", "ojt"];
 
 /* Tools: the "Tools I've used" strip under the hero on index.html.
-   abbr is the short text on the coloured tile; bg and fg are the tile's colours
-   (bg can also be a CSS gradient). */
+   logo  a file in assets/img/tools/, shown on a small white tile.
+   full  true when the logo is already a filled square app icon (it then fills the tile).
+   A tool with no logo gets a letter tile instead: abbr is its text, bg and fg its colours. */
 window.TOOLS = [
-  { name: "Java",             abbr: "J",   bg: "#E76F00", fg: "#FFFFFF" },
-  { name: "JavaScript",       abbr: "JS",  bg: "#F7DF1E", fg: "#1B1630" },
-  { name: "HTML5",            abbr: "H5",  bg: "#E34F26", fg: "#FFFFFF" },
-  { name: "CSS3",             abbr: "C3",  bg: "#1572B6", fg: "#FFFFFF" },
-  { name: "Bootstrap",        abbr: "B",   bg: "#7952B3", fg: "#FFFFFF" },
-  { name: "React.js",         abbr: "Re",  bg: "#20232A", fg: "#61DAFB" },
-  { name: "MySQL",            abbr: "SQL", bg: "#00758F", fg: "#FFFFFF" },
-  { name: "Figma",            abbr: "F",   bg: "#A259FF", fg: "#FFFFFF" },
-  { name: "Canva",            abbr: "C",   bg: "#00A3AD", fg: "#FFFFFF" },
-  { name: "Microsoft Office", abbr: "MS",  bg: "#D83B01", fg: "#FFFFFF" },
-  { name: "Google Workspace", abbr: "G",   bg: "#1A73E8", fg: "#FFFFFF" },
-  { name: "PHP",              abbr: "php", bg: "#777BB4", fg: "#FFFFFF" },
-  { name: "Python",           abbr: "Py",  bg: "#3776AB", fg: "#FFD43B" },
+  { name: "Java",             logo: "java.svg" },
+  { name: "JavaScript",       logo: "javascript.svg" },
+  { name: "HTML5",            logo: "html5.svg" },
+  { name: "CSS3",             logo: "css3.svg" },
+  { name: "Bootstrap",        logo: "bootstrap.svg" },
+  { name: "React.js",         logo: "react.svg" },
+  { name: "MySQL",            logo: "mysql.svg" },
+  { name: "Figma",            logo: "figma.svg" },
+  { name: "Canva",            logo: "canva.svg" },
+  { name: "Microsoft Office", logo: "microsoft-office.svg" },
+  { name: "Google Workspace", logo: "google.svg" },
+  { name: "PHP",              logo: "php.svg" },
+  { name: "Python",           logo: "python.svg" },
   // AI tools (agentic development)
-  { name: "Claude",           abbr: "Cl",  bg: "#D97757", fg: "#FFFFFF" },
-  { name: "ChatGPT",          abbr: "GPT", bg: "#10A37F", fg: "#FFFFFF" },
-  { name: "Gemini",           abbr: "Ge",  bg: "linear-gradient(135deg, #4285F4, #9B72CB 55%, #D96570)", fg: "#FFFFFF" },
-  { name: "Kimi",             abbr: "K",   bg: "#111111", fg: "#FFFFFF" },
-  { name: "Higgsfield",       abbr: "Hf",  bg: "#141414", fg: "#D4FF3F" },
-  { name: "Notion",           abbr: "N",   bg: "#FFFFFF", fg: "#191919" }
+  { name: "Claude",           logo: "claude.svg" },
+  { name: "ChatGPT",          logo: "chatgpt.svg" },
+  { name: "Gemini",           logo: "gemini.svg" },
+  { name: "Kimi",             logo: "kimi.svg" },
+  { name: "Higgsfield",       logo: "higgsfield.png", full: true },
+  { name: "Notion",           logo: "notion.svg" }
 ];
 
 /* Certificates: the third door and certificates.html.

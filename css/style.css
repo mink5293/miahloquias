@@ -563,7 +563,7 @@ strong { color: var(--text); font-weight: 700; }
 .role-tag[data-index="1"] { transform: rotate(1.5deg); }
 .role-tag[data-index="2"] { transform: rotate(-1deg); }
 .role-tag[data-index="3"] { transform: rotate(2deg); }
-.role-tag[data-index="5"] { transform: rotate(-1.5deg); }
+.role-tag[data-index="4"] { transform: rotate(-1.5deg); }
 .role-tag__caret {
   width: 3px; height: 0.95em;
   margin-left: 4px;
@@ -702,6 +702,18 @@ strong { color: var(--text); font-weight: 700; }
   /* the outer ring keeps a white tile (Notion) visible on the light theme */
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 1px var(--border);
 }
+/* Logos sit on a white tile in both themes, so black logos (ChatGPT, Notion, Kimi)
+   stay visible on the dark theme and every brand keeps its own colours. */
+.tool__tile--logo {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+.tool__tile--logo img { width: 22px; height: 22px; object-fit: contain; }
+.tool__tile--full img { width: 100%; height: 100%; }
 @keyframes tools-scroll { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   /* No motion: show every tool at once, wrapped and centred */
@@ -1322,6 +1334,50 @@ strong { color: var(--text); font-weight: 700; }
   font-size: 0.9375rem;
 }
 .footer__time span { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Visits and stars, just above the copyright line (filled in by initStats in main.js) */
+.site-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-7);
+}
+.site-stats:not([hidden]) + .footer__bottom { margin-top: var(--s-3); }
+.site-stats__visits,
+.site-stats__star {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.site-stats__visits strong,
+.site-stats__count { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.site-stats__star {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 500;
+  transition: transform 0.3s var(--ease), border-color 0.3s ease, box-shadow 0.3s var(--ease);
+}
+.site-stats__star:hover { transform: translateY(-2px); border-color: var(--lilac); }
+.site-stats__count { padding-left: 10px; border-left: 1px solid var(--border-strong); }
+.site-stats__star-icon { color: var(--warm); }
+.site-stats__star.is-starred { cursor: default; border-color: var(--warm); }
+.site-stats__star.is-starred:hover { transform: none; }
+.site-stats__star.is-starred .site-stats__star-icon { fill: currentColor; }
+.site-stats__star.is-popping .site-stats__star-icon { animation: star-pop 0.45s var(--ease-spring); }
+@keyframes star-pop { 50% { transform: scale(1.4) rotate(-14deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .site-stats__star:hover { transform: none; }
+  .site-stats__star.is-popping .site-stats__star-icon { animation: none; }
+}
 .footer__marquee {
   display: flex;
   white-space: nowrap;
@@ -1733,7 +1789,7 @@ strong { color: var(--text); font-weight: 700; }
 @media (max-width: 26em) { /* 416px: up to here the full header is a few px too wide */
   .clock__zone { display: none; }
   .brand__name { display: none; }
-  /* keeps "Full-Stack Developer" on screen, down to a folded Galaxy Fold (280px) */
+  /* keeps the longest role ("Frontend Developer") on screen, down to a folded Galaxy Fold (280px) */
   .hero__role-line { font-size: min(1.75rem, 7vw); }
 }
 

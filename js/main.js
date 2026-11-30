@@ -165,8 +165,11 @@
     var el = $("[data-role]");
     if (!el) return;
     var tag = el.parentElement;
-    var roles = ["Full-Stack Developer", "Agentic Developer", "UI/UX Designer", "Frontend Developer", "Web Developer", "App Developer"];
+    var roles = ["Agentic Developer", "UI/UX Designer", "Frontend Developer", "Web Developer", "App Developer"];
     var i = 0, timer = null, running = true;
+    // "I am an Agentic / App Developer", "I am a UI/UX / Web Developer"
+    var article = $("[data-role-article]");
+    function setArticle(word) { if (article) article.textContent = /^[AEIO]/.test(word) ? "an" : "a"; }
 
     function schedule(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); }
 
@@ -186,6 +189,7 @@
       } else {
         i = (i + 1) % roles.length;
         tag.setAttribute("data-index", String(i));
+        setArticle(roles[i]);
         schedule(function () { typeIn(roles[i], 1); }, 220);
       }
     }
@@ -193,6 +197,7 @@
       if (!running) return;
       i = (i + 1) % roles.length;
       el.textContent = roles[i];
+      setArticle(roles[i]);
       tag.setAttribute("data-index", String(i));
       schedule(swapStatic, 3000);
     }
@@ -537,8 +542,12 @@
   function renderTools() {
     var track = $("[data-tools]");
     if (!track || !TOOLS.length) return;
+    function tile(t) {
+      if (t.logo) return '<span class="tool__tile tool__tile--logo' + (t.full ? ' tool__tile--full' : '') + '" aria-hidden="true"><img src="assets/img/tools/' + esc(t.logo) + '" alt="" width="22" height="22" decoding="async"></span>';
+      return '<span class="tool__tile" aria-hidden="true" style="background:' + esc(t.bg) + ';color:' + esc(t.fg) + '">' + esc(t.abbr) + '</span>';
+    }
     function tool(t, extra) {
-      return '<li class="tool' + (extra ? ' tool--fill" aria-hidden="true"' : '"') + '><span class="tool__tile" aria-hidden="true" style="background:' + esc(t.bg) + ';color:' + esc(t.fg) + '">' + esc(t.abbr) + '</span>' + esc(t.name) + '</li>';
+      return '<li class="tool' + (extra ? ' tool--fill" aria-hidden="true"' : '"') + '>' + tile(t) + esc(t.name) + '</li>';
     }
     var items = TOOLS.map(function (t) { return tool(t); }).join("");
     var extraSet = TOOLS.map(function (t) { return tool(t, true); }).join("");
@@ -931,6 +940,97 @@
   }
 
   /* ----------------------------------------------------------------------
+     8. Visits and stars (the bar at the bottom of every page)
+     The totals come from api/stats.js. Each browser adds one visit a day and
+     can give one star. The bar stays hidden until the totals arrive, so it
+     never shows on a copy opened from disk or before a database is connected.
+     ---------------------------------------------------------------------- */
+  function initStats() {
+    var bar = $("[data-stats]");
+    if (!bar || !window.fetch) return;
+    var API = "/api/stats";
+    var saved = {
+      get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    };
+    var today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in the visitor's own time zone
+    var starred = saved.get("portfolio-starred") === "1";
+    var stars = 0, busy = false;
+
+    bar.innerHTML =
+      '<p class="site-stats__visits">' +
+        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+        '<span><strong data-stat-visits>0</strong> <span data-stat-visits-word>visits</span></span>' +
+      '</p>' +
+      '<button class="site-stats__star" type="button" data-star>' +
+        '<svg class="icon site-stats__star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z"/></svg>' +
+        '<span data-star-label>Star this portfolio</span>' +
+        '<span class="site-stats__count" data-stat-stars>0</span>' +
+      '</button>' +
+      '<p class="sr-only" role="status" data-star-status></p>';
+    var btn = $("[data-star]", bar);
+    var status = $("[data-star-status]", bar);
+
+    function num(n) { return Number(n).toLocaleString("en-US"); }
+    function paintStars() {
+      var label = starred ? "Starred" : "Star this portfolio";
+      $("[data-stat-stars]", bar).textContent = num(stars);
+      $("[data-star-label]", bar).textContent = label;
+      // what screen readers say, e.g. "Star this portfolio, 56 stars"
+      btn.setAttribute("aria-label", label + ", " + num(stars) + (stars === 1 ? " star" : " stars"));
+      btn.classList.toggle("is-starred", starred);
+      if (starred) btn.setAttribute("aria-disabled", "true"); else btn.removeAttribute("aria-disabled");
+    }
+    function show(d) {
+      $("[data-stat-visits]", bar).textContent = num(d.visits);
+      $("[data-stat-visits-word]", bar).textContent = d.visits === 1 ? "visit" : "visits";
+      stars = d.stars;
+      paintStars();
+      bar.hidden = false;
+    }
+    function call(action) {
+      var opts = action
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: action }) }
+        : { cache: "no-store" };
+      return fetch(API, opts).then(function (r) {
+        if (!r.ok) throw new Error("stats " + r.status);
+        return r.json();
+      }).then(function (d) {
+        // {"ready": false} means no database is connected yet
+        if (typeof d.visits !== "number" || typeof d.stars !== "number") throw new Error("stats not ready");
+        return d;
+      });
+    }
+
+    var firstVisitToday = saved.get("portfolio-visit-day") !== today;
+    call(firstVisitToday ? "visit" : null).then(function (d) {
+      if (firstVisitToday) saved.set("portfolio-visit-day", today);
+      show(d);
+    }).catch(function () { /* no totals: the bar stays hidden */ });
+
+    btn.addEventListener("click", function () {
+      if (starred || busy) return;
+      busy = true;
+      starred = true;
+      stars += 1;
+      paintStars();
+      btn.classList.remove("is-popping");
+      void btn.offsetWidth; // restart the pop animation
+      btn.classList.add("is-popping");
+      call("star").then(function (d) {
+        saved.set("portfolio-starred", "1");
+        show(d);
+        status.textContent = "Thanks for the star! This portfolio now has " + num(stars) + (stars === 1 ? " star." : " stars.");
+      }).catch(function () {
+        starred = false;
+        stars -= 1;
+        paintStars();
+        status.textContent = "Your star couldn't be saved. Please try again.";
+      }).then(function () { busy = false; });
+    });
+  }
+
+  /* ----------------------------------------------------------------------
      Boot
      ---------------------------------------------------------------------- */
   initClock();
@@ -948,4 +1048,5 @@
   initModal();
   initToTop();
   initReveal();
+  initStats();
 })();
