@@ -27,6 +27,14 @@
   function icon(name, extra) {
     return '<svg class="icon' + (extra ? " " + extra : "") + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>';
   }
+  // "Capstone" for the capstone, the award's name for an award-winning project.
+  // The hidden comma keeps screen readers from running the badge into the text after it.
+  function projectBadge(p) {
+    var sep = '<span class="sr-only">, </span>';
+    if (p.featured) return '<span class="badge">' + icon("cap", "icon--sm") + ' Capstone' + sep + '</span>';
+    if (p.award) return '<span class="badge">' + icon("award", "icon--sm") + ' ' + esc(p.award) + sep + '</span>';
+    return "";
+  }
   function disciplineById(id) {
     for (var i = 0; i < DISCIPLINES.length; i++) if (DISCIPLINES[i].id === id) return DISCIPLINES[i];
     return null;
@@ -467,7 +475,7 @@
             deviceMarkup(p, { eager: idx === 0 }) +
           '</div>' +
           '<div class="project__info">' +
-            '<p class="project__context">' + (p.featured ? '<span class="badge">' + icon("cap", "icon--sm") + ' Capstone</span>' : "") + esc(p.context) + '</p>' +
+            '<p class="project__context">' + projectBadge(p) + esc(p.context) + '</p>' +
             '<h3 class="project__title" id="ptitle-' + esc(p.id) + '">' + esc(p.title) + '</h3>' +
             '<p class="project__summary">' + esc(p.summary) + '</p>' +
             '<p class="project__role"><span>My role</span>' + esc(p.role) + '</p>' +
@@ -593,7 +601,7 @@
         '<article class="feature glass reveal" aria-labelledby="ftitle-' + esc(p.id) + '">' +
           '<div class="project__stage project__stage--' + esc(p.device) + ' feature__stage">' + deviceMarkup(p) + '</div>' +
           '<div class="feature__body">' +
-            '<p class="project__context">' + (p.featured ? '<span class="badge">' + icon("cap", "icon--sm") + ' Capstone</span>' : "") + esc(p.context) + '</p>' +
+            '<p class="project__context">' + projectBadge(p) + esc(p.context) + '</p>' +
             '<h3 class="feature__title" id="ftitle-' + esc(p.id) + '">' + esc(p.title) + '</h3>' +
             '<p class="feature__summary">' + esc(p.summary) + '</p>' +
             '<button class="btn btn--ghost btn--sm feature__cta" type="button" data-open="' + esc(p.id) + '">View case study<span class="sr-only">: ' + esc(p.short) + '</span> ' + icon("arrow-right") + '</button>' +
@@ -789,7 +797,7 @@
 
     return (
       '<header class="case__head">' +
-        '<p class="case__context">' + (p.featured ? '<span class="badge">' + icon("cap", "icon--sm") + ' Capstone</span>' : "") + esc(p.context) + '</p>' +
+        '<p class="case__context">' + projectBadge(p) + esc(p.context) + '</p>' +
         '<h2 class="case__title" id="case-title" tabindex="-1">' + esc(p.title) + '</h2>' +
         '<p class="case__summary">' + esc(p.summary) + '</p>' +
         '<ul class="project__discs" aria-label="Disciplines">' + discs + '</ul>' +

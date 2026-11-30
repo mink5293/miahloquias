@@ -12,6 +12,8 @@
    - title       full project name
    - short       short name used on the timeline
    - context     course, client or label (e.g. "4th-year capstone")
+   - featured    true for the capstone: shows the "Capstone" badge
+   - award       optional: an award the project won, shown as a badge (e.g. "First Place")
    - disciplines any of: "web", "app"
    - stage       "early" | "middle" | "final"  (Journey timeline group)
    - journeyOrder position on the Journey timeline (1 = earliest)
@@ -68,7 +70,7 @@ window.STAGES = [
 window.PROJECTS = [
   {
     id: "litera",
-    journeyOrder: 7,
+    journeyOrder: 8,
     journeyLabel: "Capstone, defended",
     title: "LitEra: AI-Powered Adaptive Reading Assessment",
     short: "LitEra",
@@ -130,6 +132,41 @@ window.PROJECTS = [
       { src: "assets/img/projects/aics-1.webp", w: 1600, h: 765, alt: "AICS Portal landing page with the headline Empowering Communities Through Smarter Assistance" },
       { src: "assets/img/projects/aics-2.webp", w: 1600, h: 709, alt: "AICS Portal applicant dashboard with request details, recent activity and assistance history; personal details are covered" },
       { src: "assets/img/projects/aics-3.webp", w: 1600, h: 765, alt: "AICS Portal staff login screen" }
+    ],
+    links: []
+  },
+  {
+    id: "agto",
+    journeyOrder: 7,
+    journeyLabel: "Hackathon winner",
+    title: "AGTO: Explore Antique",
+    short: "AGTO",
+    context: "ITD Technolympics hackathon",
+    award: "First Place and Best UI/UX",
+    disciplines: ["app", "web"],
+    stage: "final",
+    year: "",
+    device: "phone",
+    summary: "A travel app for exploring Antique's 18 towns: find places to go, join open group trips, read tips from other travellers and plan a trip.",
+    role: "UI/UX designer and frontend developer, in a team",
+    tags: ["Figma", "React", "HTML", "CSS", "JavaScript"],
+    problem: "Visitors planning a trip around Antique have to piece together where to go, which group trips are open and what is happening in each town.",
+    solution: "AGTO puts it all in one app built for phones, with five tabs: Home, Explore, Kruhay, Joiner Pool and Planner. Visitors search destinations by town, type of place and entry, pick a departure from open joiner trips run by verified organizers, read practical tips in the Kruhay Feed, and see festivals such as Binirayan and Urukay.",
+    features: [
+      "Destination search by town, type of place and entry",
+      "Joiner Pool: open group trips with dates, categories such as Up the ridge and By the water, and verified organizers with ratings",
+      "Bookmarks to save a trip",
+      "Kruhay Feed of practical tips from travellers who have been there",
+      "Festival pages, such as the Binirayan and Urukay festivals",
+      "Trip planner",
+      "Five-tab bottom navigation for phones"
+    ],
+    cover: "assets/img/projects/agto-1.webp",
+    images: [
+      { src: "assets/img/projects/agto-1.webp", w: 900, h: 1950, alt: "AGTO home screen: Your next Antique adventure starts here, over an aerial photo of a beach, with a destination search for where to go, what to see and entry" },
+      { src: "assets/img/projects/agto-2.webp", w: 900, h: 1950, alt: "AGTO Joiner Pool screen: Pick a departure, with trip filters and an open Mount Baloy Trek joiner climb by a verified organizer" },
+      { src: "assets/img/projects/agto-3.webp", w: 900, h: 1950, alt: "AGTO home screen sections: Experience the culture, with the Binirayan and Urukay festivals, and the Kruhay Feed of traveller tips" },
+      { src: "assets/img/projects/agto-logo.webp", w: 1700, h: 834, alt: "AGTO logo: a white hornbill on a teal app tile beside the AGTO wordmark" }
     ],
     links: []
   },
@@ -285,7 +322,7 @@ window.PROJECTS = [
 ];
 
 /* The projects previewed on the home page, in this order (project ids from PROJECTS). */
-window.HOME_FEATURED = ["litera", "aics", "ojt"];
+window.HOME_FEATURED = ["litera", "aics", "agto"];
 
 /* Tools: the "Tools I've used" strip under the hero on index.html.
    logo  a file in assets/img/tools/, shown on a small white tile.
@@ -324,7 +361,7 @@ window.CERTIFICATES = [
     title: "First Place and Best UI/UX",
     short: "Hackathon: First Place and Best UI/UX",
     kind: "Award",
-    note: "Won with my team. I built the frontend of our entry.",
+    note: "Won with my team for our app AGTO. I designed its UI and built the frontend.",
     event: "ITD Technolympics: Hackathon, ITD Week 2026",
     issuer: "St. Anthony's College, Information Technology Department",
     date: "October 13, 2026",

@@ -1558,6 +1558,12 @@ strong { color: var(--text); font-weight: 700; }
 .feature .feature__stage { min-height: 240px; padding: var(--s-4) var(--s-3); }
 .feature .device--phone { width: min(150px, 46%); }
 .feature .device--icon { width: min(46%, 180px); }
+@media (min-width: 60em) {
+  /* Side by side, every card's picture area is the same height so the titles line up.
+     A phone is taller than that, so it shows its top part and runs off the bottom edge. */
+  .feature .feature__stage { height: 256px; min-height: 0; }
+  .feature .project__stage--phone { place-items: start center; padding-bottom: 0; overflow: hidden; }
+}
 .feature__body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--s-1); padding: 0 var(--s-1) var(--s-1); }
 .feature__title { font-size: 1.375rem; line-height: 1.2; }
 .feature__summary { color: var(--muted); font-size: 0.9375rem; }
