@@ -220,7 +220,8 @@ img, svg { display: block; max-width: 100%; }
 img { height: auto; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; }
-h1, h2, h3 { margin: 0; font-family: var(--f-display); line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; }
+/* break-word: a word wider than a very narrow screen (or very large text) wraps instead of running off it */
+h1, h2, h3 { margin: 0; font-family: var(--f-display); line-height: 1.08; letter-spacing: -0.02em; font-weight: 700; overflow-wrap: break-word; }
 p { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 strong { color: var(--text); font-weight: 700; }
@@ -253,6 +254,9 @@ strong { color: var(--text); font-weight: 700; }
   position: fixed;
   top: var(--s-1); left: var(--s-1);
   z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: var(--s-1) var(--s-2);
   border-radius: var(--r-pill);
   background: var(--warm);
@@ -392,7 +396,9 @@ strong { color: var(--text); font-weight: 700; }
   justify-content: space-between;
   gap: var(--s-3);
 }
-.section__title { font-size: clamp(2.25rem, 5vw, 4rem); }
+/* The min() floors in these headings only bite below 320px or with enlarged text,
+   so the Syne words still fit the screen width. */
+.section__title { font-size: clamp(min(2.25rem, 11.25vw), 5vw, 4rem); }
 .section__lead { margin-top: var(--s-2); color: var(--muted); font-size: 1.125rem; max-width: 60ch; }
 
 /* 4. Header / nav ---------------------------------------------------------- */
@@ -416,10 +422,10 @@ strong { color: var(--text); font-weight: 700; }
   align-items: center;
   gap: var(--s-3);
 }
-.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; }
+.brand { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 44px; font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; }
 .brand__mark {
   display: grid; place-items: center;
-  width: 36px; height: 40px;
+  width: 2.25rem; height: 2.5rem; /* 36x40 at normal text size; grows with the letter */
   border-radius: 18px 18px 6px 6px;
   background: var(--grad);
   color: #fff;
@@ -457,6 +463,7 @@ strong { color: var(--text); font-weight: 700; }
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
+  white-space: nowrap;
   padding: 8px 12px;
   border-radius: var(--r-pill);
   font-variant-numeric: tabular-nums;
@@ -494,6 +501,7 @@ strong { color: var(--text); font-weight: 700; }
 }
 .nav__toggle {
   display: none;
+  flex: none; /* was squeezed to 43px on some phones */
   place-items: center;
   width: 44px; height: 44px;
   margin-left: auto;
@@ -513,7 +521,7 @@ strong { color: var(--text); font-weight: 700; }
   padding-top: calc(var(--header-h) + var(--s-5));
   padding-bottom: var(--s-5);
 }
-.hero__title { font-size: clamp(3rem, 7vw, 6rem); font-weight: 800; }
+.hero__title { font-size: clamp(min(3rem, 15vw), 7vw, 6rem); font-weight: 800; }
 .hero__role-line {
   display: flex;
   flex-wrap: wrap;
@@ -583,10 +591,20 @@ strong { color: var(--text); font-weight: 700; }
   border: 3px solid transparent;
   box-shadow: var(--ring-glow);
 }
-.portrait__ring::after {
+/* Dashed orbit around the ring. It turns inside a round frame that clips it:
+   a spinning square box is wider at 45 degrees, and on iPads in landscape
+   that pushed the page up to 38px past the screen edge. */
+.portrait__orbit {
+  position: absolute;
+  inset: calc(8% - 13px); /* 16px outside the ring's 3px border, as before */
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.portrait__orbit::before {
   content: "";
   position: absolute;
-  inset: -16px;
+  inset: 0;
   border-radius: 50%;
   border: 1px dashed var(--ring-dash);
   animation: spin 40s linear infinite;
@@ -674,7 +692,7 @@ strong { color: var(--text); font-weight: 700; }
   height: 28px;
   padding: 0 5px;
   border-radius: 8px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
@@ -821,6 +839,8 @@ strong { color: var(--text); font-weight: 700; }
   font-size: 1.0625rem;
   line-height: 1.2;
   color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere; /* with very large text, "Development" wraps instead of running into the next door */
   transition: color 0.4s ease;
 }
 .door__num { color: var(--muted); font-family: var(--f-body); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; }
@@ -1219,8 +1239,10 @@ strong { color: var(--text); font-weight: 700; }
 }
 .tl-thumb--kape { display: grid; place-items: center; background: #3C2A21; color: #FEFAE0; font-family: var(--f-display); font-weight: 800; font-size: 1.5rem; }
 .tl-item__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-/* One line each, so every card in the timeline keeps the same shape */
-.tl-item__title, .tl-item__ctx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* One line each at normal sizes, so every card keeps the same shape. On the
+   narrowest phones or with enlarged text a title wraps to a second line
+   rather than being cut off with an ellipsis. */
+.tl-item__title, .tl-item__ctx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .tl-item__title { font-family: var(--f-display); font-weight: 700; font-size: 1.0625rem; line-height: 1.3; }
 .tl-item__year { color: var(--warm); font-family: var(--f-body); font-size: 0.8125rem; }
 .tl-item__ctx { color: var(--muted); font-size: 0.875rem; }
@@ -1237,7 +1259,7 @@ strong { color: var(--text); font-weight: 700; }
   overflow: hidden;
   scroll-margin-top: var(--header-h);
 }
-.footer__title { font-size: clamp(2.5rem, 7.5vw, 6.5rem); font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; max-width: 14ch; }
+.footer__title { font-size: clamp(min(2.5rem, 12.5vw), 7.5vw, 6.5rem); font-weight: 800; letter-spacing: -0.035em; line-height: 0.98; max-width: 14ch; }
 .footer__title .grad-text { display: inline; }
 .footer__lead { margin-top: var(--s-3); max-width: 56ch; color: var(--muted); font-size: 1.125rem; }
 .contact-pills { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-5); }
@@ -1252,9 +1274,11 @@ strong { color: var(--text); font-weight: 700; }
   border-radius: var(--r-pill);
   border: 1px solid var(--border-strong);
   background: var(--surface);
+  max-width: 100%;
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: clamp(1.125rem, 2vw, 1.5rem);
+  /* the min() floor only bites with enlarged text on a small phone */
+  font-size: clamp(min(1.125rem, 5.8vw), 2vw, 1.5rem);
   transition: transform 0.4s var(--ease), border-color 0.4s ease, color 0.4s ease, box-shadow 0.4s var(--ease);
 }
 .contact-pill::before {
@@ -1274,7 +1298,7 @@ strong { color: var(--text); font-weight: 700; }
 .contact-pill__icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--grad); color: #fff; box-shadow: inset 0 0 0 28px rgba(11, 10, 18, 0); transition: box-shadow 0.4s ease; }
 .contact-pill:hover .contact-pill__icon { box-shadow: inset 0 0 0 28px rgba(11, 10, 18, 0.35); }
 .contact-pill__icon .icon { width: 24px; height: 24px; }
-.contact-pill__text { display: flex; flex-direction: column; line-height: 1.2; }
+.contact-pill__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .contact-pill__label { font-family: var(--f-body); font-size: 0.8125rem; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; transition: color 0.4s ease; }
 .contact-pill:hover .contact-pill__label { color: rgba(255, 255, 255, 0.9); }
 .contact-pill__arrow { color: var(--muted); transition: color 0.4s ease; }
@@ -1355,7 +1379,7 @@ strong { color: var(--text); font-weight: 700; }
 
 .case__head { display: grid; gap: var(--s-2); padding-right: var(--s-6); }
 .case__context { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-half); color: var(--lilac); font-weight: 700; font-size: 0.875rem; letter-spacing: 0.04em; }
-.case__title { font-size: clamp(1.875rem, 4vw, 3rem); }
+.case__title { font-size: clamp(min(1.875rem, 9vw), 4vw, 3rem); }
 .case__summary { color: var(--muted); font-size: 1.125rem; max-width: 65ch; }
 
 .gallery { display: grid; gap: var(--s-2); }
@@ -1363,6 +1387,9 @@ strong { color: var(--text); font-weight: 700; }
 .gallery__frame {
   position: relative;
   aspect-ratio: 16 / 9;
+  /* never taller than the screen (phones held sideways); the picture letterboxes inside */
+  max-height: 72vh;
+  max-height: 72dvh;
   border-radius: var(--r-md);
   overflow: hidden;
   border: 1px solid var(--border);
@@ -1438,8 +1465,9 @@ strong { color: var(--text); font-weight: 700; }
 .back-link { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 44px; margin-bottom: var(--s-4); color: var(--muted); font-weight: 700; transition: color 0.3s ease; }
 .back-link:hover { color: var(--text); }
 .page-hero__grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: var(--s-5); align-items: center; }
-/* Sized so the longest word ("Development" in wide Syne) fits its column from 360px up */
-.page-hero__title { font-size: clamp(1.875rem, 4.6vw, 3.5rem); font-weight: 800; }
+/* "Development" in wide Syne is about 10.6em, so the floor follows the screen
+   width: it fits from 240px up, and with enlarged text too */
+.page-hero__title { font-size: clamp(min(1.875rem, 9vw - 2px), 4.6vw, 3.5rem); font-weight: 800; }
 .page-hero__does { padding: var(--s-4); display: grid; gap: var(--s-2); }
 .page-hero__does h2 { font-size: 1.25rem; }
 .other-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
@@ -1449,9 +1477,26 @@ strong { color: var(--text); font-weight: 700; }
 .other-door__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .other-door__title { font-family: var(--f-display); font-weight: 700; line-height: 1.25; }
 .other-door__count { color: var(--muted); font-size: 0.875rem; }
-@media (max-width: 959px) {
+@media (max-width: 59.9375em) {
   .page-hero__grid, .other-doors { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
   .other-doors { gap: var(--s-2); }
+}
+/* Home page "Where to next?": one card per page */
+.other-doors--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 68.6875em) { .other-doors--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 39.9375em) { .other-doors--4 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Separate pages ---------------------------------------------------------- */
+/* The first section of Work, Projects, Journey and Contact clears the fixed header */
+.section.page-top { padding-top: calc(var(--header-h) + var(--s-5)); }
+.contact-page { min-height: min(72svh, 760px); }
+/* Contact page footer: no repeated call to action, just the copyright line */
+.footer.footer--slim { padding-top: 0; }
+.footer--slim .footer__bottom { margin-top: 0; }
+.noscript-note a { text-decoration: underline; text-underline-offset: 3px; }
+/* A soft cross-fade between pages in browsers that support it */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
 }
 
 /* Theme toggle: shows the theme you would switch to ------------------------ */
@@ -1484,11 +1529,11 @@ strong { color: var(--text); font-weight: 700; }
 .to-top.is-visible { opacity: 1; visibility: visible; transform: none; transition: opacity 0.2s var(--ease), transform 0.2s var(--ease); }
 .to-top.is-visible:hover { transform: translateY(-3px); }
 .no-js .to-top, .no-js .theme-toggle { display: none; }
-@media (max-width: 639px) {
+@media (max-width: 39.9375em) {
   .to-top { right: var(--s-2); bottom: var(--s-2); }
 }
 /* Keep the header on one line on small desktops now that it has the toggle */
-@media (min-width: 960px) and (max-width: 1099px) {
+@media (min-width: 60em) and (max-width: 68.6875em) {
   .nav { gap: var(--s-2); }
   .nav__links a { padding: 0 12px; }
   .clock__zone { display: none; }
@@ -1517,13 +1562,13 @@ strong { color: var(--text); font-weight: 700; }
 .cert-card__media { display: block; aspect-ratio: 1.414; overflow: hidden; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--stage-bg); }
 .cert-card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s var(--ease-smooth); }
 .cert-card:hover .cert-card__media img { transform: scale(1.03); }
-.cert-card__body { display: grid; gap: var(--s-1); padding: 0 var(--s-1) var(--s-1); }
+.cert-card__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); padding: 0 var(--s-1) var(--s-1); overflow-wrap: break-word; }
 .cert-card__kind { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid rgba(var(--cert-rgb), 0.45); background: rgba(var(--cert-rgb), 0.1); color: var(--cert-ink); font-size: 0.8125rem; font-weight: 700; }
 .cert-card__title { font-family: var(--f-display); font-weight: 700; font-size: 1.25rem; line-height: 1.25; }
 .cert-card__note { color: var(--text); font-size: 0.9375rem; }
 .cert-card__meta { color: var(--muted); font-size: 0.9375rem; }
 .cert-card__date { color: var(--warm); font-size: 0.875rem; font-weight: 700; }
-@media (max-width: 767px) { .certs { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 47.9375em) { .certs { grid-template-columns: minmax(0, 1fr); } }
 
 /* 13. Reveal + motion ------------------------------------------------------ */
 .js .reveal {
@@ -1555,15 +1600,20 @@ strong { color: var(--text); font-weight: 700; }
 }
 
 /* 14. Responsive ----------------------------------------------------------- */
-@media (max-width: 1180px) {
+/* Breakpoints are in em (1em = 16px at the default text size), so a visitor who
+   has made their browser text bigger gets the roomier smaller-screen layout
+   sooner instead of a header or title that no longer fits.
+   1180px = 73.75em, 1099px = 68.6875em, 959px = 59.9375em, 767px = 47.9375em,
+   639px = 39.9375em, 416px = 26em, 359px = 22.4375em, 1440px = 90em. */
+@media (max-width: 73.75em) {
   .doors-layout { grid-template-columns: 1fr; }
   .door-panel { min-height: 0; }
 }
-@media (max-width: 1099px) {
+@media (max-width: 68.6875em) {
   .timeline__items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 959px) {
+@media (max-width: 59.9375em) {
   .nav__toggle { display: grid; }
   .nav__meta { margin-left: auto; }
   .nav__toggle { margin-left: 0; }
@@ -1574,6 +1624,12 @@ strong { color: var(--text); font-weight: 700; }
     display: none;
     flex-direction: column;
     align-items: stretch;
+    /* the header is fixed, so on a phone held sideways the menu scrolls
+       instead of hiding its last links below the screen */
+    max-height: calc(100vh - var(--header-h) - var(--s-2));
+    max-height: calc(100dvh - var(--header-h) - var(--s-2));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: var(--s-1);
     border-radius: var(--r-md);
     background: var(--menu-bg);
@@ -1594,7 +1650,7 @@ strong { color: var(--text); font-weight: 700; }
   .case__block--wide { grid-row: auto; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 47.9375em) {
   .nav__meta .pill-available { display: none; }
   .nav__avail-item { display: block; margin-top: var(--s-half); }
   .nav__links a.pill-available { color: var(--available-ink); justify-content: flex-start; }
@@ -1610,7 +1666,7 @@ strong { color: var(--text); font-weight: 700; }
   .timeline__items { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 39.9375em) {
   :root { --header-h: 64px; }
   .container { padding-inline: var(--s-2); }
   body { font-size: 1rem; }
@@ -1618,7 +1674,10 @@ strong { color: var(--text); font-weight: 700; }
   /* an odd door out sits centred on its own row */
   a.door:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; justify-self: center; width: calc((100% - var(--s-2)) / 2); }
   .door__label { font-size: 0.9375rem; }
-  .door-panel { padding: var(--s-3); }
+  .door-panel { position: relative; padding: var(--s-3); }
+  /* On a phone the panel fits the view on show, rather than keeping room for
+     the tallest one, which left a big empty box under the short intro */
+  .door-panel__view:not(.is-active) { position: absolute; inset: var(--s-3) var(--s-3) auto; }
   .project { padding: var(--s-2); }
   .project__stage { min-height: 240px; padding: var(--s-4) var(--s-2); }
   .device--phone { width: min(190px, 60%); }
@@ -1635,12 +1694,54 @@ strong { color: var(--text); font-weight: 700; }
   .portrait__chip--b { top: 66%; right: -4%; }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 26em) { /* 416px: up to here the full header is a few px too wide */
   .clock__zone { display: none; }
   .brand__name { display: none; }
-  .hero__role-line { font-size: clamp(1.4rem, 7.2vw, 1.75rem); } /* keeps "Full-Stack Developer" on screen */
+  /* keeps "Full-Stack Developer" on screen, down to a folded Galaxy Fold (280px) */
+  .hero__role-line { font-size: min(1.75rem, 7vw); }
 }
 
-@media (min-width: 1440px) {
+/* Narrowest phones (Galaxy Fold folded, iPhone SE 1st gen): a long project
+   name may take two lines, so every Journey card gets room for two and they
+   all stay the same height. */
+@media (max-width: 22.4375em) {
+  .nav { gap: var(--s-1); }
+  .clock { padding-inline: 8px; }
+  .tl-item { min-height: 100px; gap: 10px; padding: 12px; }
+  .tl-thumb { width: 40px; height: 40px; }
+  .tl-item__arrow { display: none; } /* decorative; the text needs the room */
+}
+
+/* Under 280px of space in text-size terms (a 320px phone with text at 150-200%):
+   the clock steps aside so the menu button stays on screen. A folded Galaxy Fold
+   at normal text size (280px) keeps it. */
+@media (max-width: 17.4375em) {
+  .clock { display: none; }
+}
+
+/* Phones held sideways: the screen is wide but short (320-500px) */
+@media (orientation: landscape) and (max-height: 31.25em) and (max-width: 59.9375em) {
+  /* photo beside the intro, so the first screen shows who this is */
+  .hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: var(--s-3); padding-top: calc(var(--header-h) + var(--s-3)); }
+  .hero__visual { order: 0; }
+  .portrait { width: min(280px, 100%); }
+  .hero__role-line { font-size: min(clamp(1.75rem, 3.6vw, 3.25rem), 4.2vw); }
+
+  /* a whole door, label included, fits between the header and the bottom of the screen */
+  .doors { grid-template-columns: repeat(3, minmax(0, clamp(120px, (100vh - 150px) * 0.6, 240px))); gap: var(--s-3); }
+  .doors { grid-template-columns: repeat(3, minmax(0, clamp(120px, (100dvh - 150px) * 0.6, 240px))); }
+  a.door:last-of-type:nth-of-type(odd) { grid-column: auto; justify-self: stretch; width: auto; }
+  .door__count { padding: 3px 8px; font-size: 0.75rem; }
+
+  .certs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Pop-ups fill a short screen, and their pictures always fit it */
+@media (max-height: 31.25em) {
+  .modal { padding: 0; }
+  .modal__dialog { height: 100vh; max-height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .modal__body { padding: var(--s-3); }
+}
+
+@media (min-width: 90em) {
   :root { --container: 1280px; }
 }

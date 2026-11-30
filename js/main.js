@@ -41,17 +41,22 @@
   function projectsFor(discId) {
     return PROJECTS.filter(function (p) { return discId === "all" || p.disciplines.indexOf(discId) !== -1; });
   }
-  function scrollToEl(el) {
-    el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
-  }
   // Each discipline has its own page, named after its id: web.html, app.html
   function pageFor(discId) { return discId + ".html"; }
 
   // Set on the discipline pages (<body data-discipline="app">), empty on the home page
   var PAGE_ID = document.body.getAttribute("data-discipline");
   var pageProjects = PAGE_ID ? projectsFor(PAGE_ID) : PROJECTS;
-  // Other pages that are not disciplines (<body data-page="certificates">)
+  // Every other page names itself: <body data-page="home|work|projects|journey|contact|certificates">
   var PAGE = document.body.getAttribute("data-page");
+
+  // The site used to be one long page. Old shared links such as index.html#projects
+  // or index.html#case-litera now open the page that holds that content.
+  if (PAGE === "home") {
+    var moved = { "#work": "work.html", "#projects": "projects.html", "#journey": "journey.html", "#contact": "contact.html" };
+    if (moved[location.hash]) { location.replace(moved[location.hash]); return; }
+    if (/^#case-/.test(location.hash)) { location.replace("projects.html" + location.hash); return; }
+  }
 
   // Every door: one per discipline, then certificates when there are any
   function doorList() {
@@ -135,28 +140,16 @@
         toggle.focus();
       }
     });
-    window.matchMedia("(min-width: 960px)").addEventListener("change", function (mq) {
+    // a tap anywhere outside the open menu closes it
+    document.addEventListener("click", function (e) {
+      if (header.classList.contains("menu-open") && !header.contains(e.target)) setMenu(false);
+    });
+    // 60em = 960px at the default text size (same breakpoint as the CSS)
+    window.matchMedia("(min-width: 60em)").addEventListener("change", function (mq) {
       if (mq.matches) setMenu(false);
     });
-
-    // Scroll spy (home page only; discipline pages keep "Work" highlighted)
-    var navLinks = $$("[data-nav]");
-    if (PAGE_ID || PAGE || !("IntersectionObserver" in window)) return;
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var id = entry.target.id;
-        navLinks.forEach(function (a) {
-          var on = a.getAttribute("data-nav") === id;
-          a.classList.toggle("is-active", on);
-          if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
-        });
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    ["home", "work", "projects", "journey", "contact"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) spy.observe(el);
-    });
+    // Each nav link is its own page, so the current one is marked in the HTML
+    // (class="is-active" aria-current="page"); nothing to track while scrolling.
   }
 
   /* ----------------------------------------------------------------------
@@ -609,14 +602,8 @@
       if (t) showImage(parseInt(t.getAttribute("data-thumb"), 10));
       if (e.target.closest("[data-gal-prev]")) showImage(galleryIndex - 1);
       if (e.target.closest("[data-gal-next]")) showImage(galleryIndex + 1);
-      if (e.target.closest("[data-back-doors]")) {
-        if (!doorsWrap) { location.href = "index.html#work"; return; }
-        closeModal(true);
-        var work = document.getElementById("work");
-        scrollToEl(work);
-        var first = $(".door", doorsWrap);
-        if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, reduceMotion() ? 0 : 450);
-      }
+      // The doors live on the Work page
+      if (e.target.closest("[data-back-doors]")) { location.href = "work.html"; return; }
       var nxt = e.target.closest("[data-next-project]");
       if (nxt) openModal(nxt.getAttribute("data-next-project"), lastTrigger, true);
       var nxtCert = e.target.closest("[data-next-cert]");
@@ -660,7 +647,7 @@
   }
 
   function setInert(on) {
-    [$(".site-header"), $("#main"), $("#contact"), $(".skip-link"), $(".to-top")].forEach(function (el) {
+    [$(".site-header"), $("#main"), $(".footer"), $(".skip-link"), $(".to-top")].forEach(function (el) {
       if (!el) return;
       if (on) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); }
       else { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); }
