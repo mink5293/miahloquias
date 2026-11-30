@@ -8,6 +8,8 @@
   var DISCIPLINES = window.DISCIPLINES || [];
   var PROJECTS = window.PROJECTS || [];
   var STAGES = window.STAGES || [];
+  var CERTIFICATES = window.CERTIFICATES || [];
+  var TOOLS = window.TOOLS || [];
 
   var reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -32,6 +34,10 @@
     for (var i = 0; i < PROJECTS.length; i++) if (PROJECTS[i].id === id) return PROJECTS[i];
     return null;
   }
+  function certById(id) {
+    for (var i = 0; i < CERTIFICATES.length; i++) if (CERTIFICATES[i].id === id) return CERTIFICATES[i];
+    return null;
+  }
   function projectsFor(discId) {
     return PROJECTS.filter(function (p) { return discId === "all" || p.disciplines.indexOf(discId) !== -1; });
   }
@@ -44,6 +50,27 @@
   // Set on the discipline pages (<body data-discipline="app">), empty on the home page
   var PAGE_ID = document.body.getAttribute("data-discipline");
   var pageProjects = PAGE_ID ? projectsFor(PAGE_ID) : PROJECTS;
+  // Other pages that are not disciplines (<body data-page="certificates">)
+  var PAGE = document.body.getAttribute("data-page");
+
+  // Every door: one per discipline, then certificates when there are any
+  function doorList() {
+    var list = DISCIPLINES.map(function (d) {
+      return { id: d.id, label: d.label, icon: d.icon, href: pageFor(d.id), count: projectsFor(d.id).length + " projects" };
+    });
+    if (CERTIFICATES.length) list.push({ id: "certificates", label: "Certificates", icon: "award", href: "certificates.html", count: CERTIFICATES.length + " certificates" });
+    return list;
+  }
+  function otherDoorsMarkup(currentId) {
+    return doorList().filter(function (x) { return x.id !== currentId; }).map(function (x) {
+      return '<li><a class="other-door glass" href="' + esc(x.href) + '">' +
+        icon(x.icon) +
+        '<span class="other-door__text"><span class="other-door__title">' + esc(x.label) + '</span>' +
+        '<span class="other-door__count">' + esc(x.count) + '</span></span>' +
+        icon("arrow-right") +
+        '</a></li>';
+    }).join("");
+  }
 
   /* ----------------------------------------------------------------------
      1. Live clock (Asia/Manila)
@@ -114,7 +141,7 @@
 
     // Scroll spy (home page only; discipline pages keep "Work" highlighted)
     var navLinks = $$("[data-nav]");
-    if (PAGE_ID || !("IntersectionObserver" in window)) return;
+    if (PAGE_ID || PAGE || !("IntersectionObserver" in window)) return;
     var spy = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
@@ -199,16 +226,15 @@
     doorPanel = $("[data-door-panel]");
     if (!doorsWrap) return;
 
-    doorsWrap.innerHTML = DISCIPLINES.map(function (d, idx) {
-      var count = projectsFor(d.id).length;
+    doorsWrap.innerHTML = doorList().map(function (d, idx) {
       return (
-        '<a class="door reveal" href="' + esc(pageFor(d.id)) + '" data-door="' + esc(d.id) + '" style="--i:' + idx + '"' +
+        '<a class="door reveal" href="' + esc(d.href) + '" data-door="' + esc(d.id) + '" style="--i:' + idx + '"' +
         ' aria-describedby="door-hint">' +
           '<span class="door__frame">' +
             '<span class="door__inside" aria-hidden="true">' +
               '<span class="door__light"></span>' +
               icon(d.icon, "door__icon") +
-              '<span class="door__count">' + count + ' projects</span>' +
+              '<span class="door__count">' + esc(d.count) + '</span>' +
             '</span>' +
             '<span class="door__leaf" aria-hidden="true">' +
               '<span class="door__panel door__panel--top"></span>' +
@@ -219,7 +245,7 @@
           '<span class="door__label"><span class="door__num" aria-hidden="true">0' + (idx + 1) + '</span>' + esc(d.label) + '</span>' +
         '</a>'
       );
-    }).join("") + '<p id="door-hint" class="sr-only">Opens the page for this discipline.</p>';
+    }).join("") + '<p id="door-hint" class="sr-only">Opens the page behind this door.</p>';
 
     var doors = $$(".door", doorsWrap);
     var hoverTimer = 0;
@@ -288,8 +314,10 @@
   function renderPanel(id) {
     if (!doorPanel) return;
     if (!$(".door-panel__view", doorPanel)) {
-      doorPanel.innerHTML = [null].concat(DISCIPLINES).map(function (d) {
-        return '<div class="door-panel__view" data-view="' + (d ? esc(d.id) : "") + '">' + panelView(d) + '</div>';
+      var views = [{ id: "", html: panelView(null) }].concat(DISCIPLINES.map(function (d) { return { id: d.id, html: panelView(d) }; }));
+      if (CERTIFICATES.length) views.push({ id: "certificates", html: certificatesPanelView() });
+      doorPanel.innerHTML = views.map(function (v) {
+        return '<div class="door-panel__view" data-view="' + esc(v.id) + '">' + v.html + '</div>';
       }).join("");
     }
     $$(".door-panel__view", doorPanel).forEach(function (v) {
@@ -303,9 +331,9 @@
     if (!d) {
       return (
         '<p class="door-panel__kicker">' + icon("sparkle", "icon--sm") + ' Pick a door</p>' +
-        '<h3 class="door-panel__title">Two rooms, one studio.</h3>' +
-        '<p class="door-panel__text">Every project starts with research and design, then becomes code that holds up on any screen.</p>' +
-        '<ul class="door-panel__mini">' + DISCIPLINES.map(function (x) {
+        '<h3 class="door-panel__title">Three doors, one studio.</h3>' +
+        '<p class="door-panel__text">My web and app work is behind the first two. The certificates I\'ve earned are behind the third.</p>' +
+        '<ul class="door-panel__mini">' + doorList().map(function (x) {
           return '<li>' + icon(x.icon, "icon--sm") + esc(x.label) + '</li>';
         }).join("") + '</ul>'
       );
@@ -318,6 +346,16 @@
       '<ul class="door-panel__list">' + d.does.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' +
       '<p class="door-panel__projects"><span>Projects:</span> ' + list.map(function (p) { return esc(p.short); }).join(", ") + '</p>' +
       '<a class="btn btn--primary btn--sm" href="' + esc(pageFor(d.id)) + '">See ' + list.length + ' ' + esc(d.short) + ' projects ' + icon("arrow-right") + '</a>'
+    );
+  }
+
+  function certificatesPanelView() {
+    return (
+      '<p class="door-panel__kicker">' + icon("award", "icon--sm") + ' Behind this door</p>' +
+      '<h3 class="door-panel__title">Certificates</h3>' +
+      '<p class="door-panel__text">Awards, a bootcamp and the talks I\'ve joined along the way.</p>' +
+      '<ul class="door-panel__list">' + CERTIFICATES.map(function (c) { return '<li>' + esc(c.short) + '</li>'; }).join("") + '</ul>' +
+      '<a class="btn btn--primary btn--sm" href="certificates.html">See ' + CERTIFICATES.length + ' certificates ' + icon("arrow-right") + '</a>'
     );
   }
 
@@ -381,23 +419,31 @@
   function deviceMarkup(p, opts) {
     opts = opts || {};
     var lazy = opts.eager ? "" : ' loading="lazy"';
-    var cover = p.images[0];
+    var cover = p.images.filter(function (im) { return im.src === p.cover; })[0] || p.images[0];
     var screen;
     if (p.placeholder === "kapenero") {
       screen = kapeneroScreen(false);
     } else {
-      var crop = p.coverCrop
-        ? ' class="is-cropped" style="--crop-top:' + (+p.coverCrop.top || 0) + ';--crop-bottom:' + (+p.coverCrop.bottom || 0) + ';--crop-x:' + (+p.coverCrop.x || 0) + '"'
-        : "";
-      screen = '<img src="' + esc(p.cover) + '"' + crop + ' width="' + cover.w + '" height="' + cover.h + '" alt="' + esc(cover.alt) + '"' + lazy + ' decoding="async">';
+      screen = '<img src="' + esc(p.cover) + '" width="' + cover.w + '" height="' + cover.h + '" alt="' + esc(cover.alt) + '"' + lazy + ' decoding="async">';
     }
     if (p.device === "phone") {
       return '<div class="device device--phone"><div class="device__screen"><span class="device__notch" aria-hidden="true"></span>' + screen + '</div></div>';
     }
+    if (p.device === "icon") {
+      return '<div class="device device--icon">' + screen + '</div>';
+    }
     if (p.device === "tablet") {
       return '<div class="device device--tablet"><div class="device__screen">' + screen + '</div></div>';
     }
-    return '<div class="device device--laptop"><div class="device__lid"><span class="device__cam" aria-hidden="true"></span><div class="device__screen">' + screen + '</div></div><div class="device__base" aria-hidden="true"></div></div>';
+    // Laptop: a drawn browser bar, then the page at its full width. The screen takes
+    // its height from the screenshot (after coverCrop), so nothing is cut off.
+    var crop = p.coverCrop || {};
+    var top = +crop.top || 0;
+    var keep = 1 - top - (+crop.bottom || 0);
+    var ratio = p.placeholder === "kapenero" ? "16 / 10" : cover.w + " / " + Math.round(cover.h * keep);
+    var shot = '<span class="device__shot" style="aspect-ratio:' + ratio + ';--crop-top:' + top + ';--crop-keep:' + keep + '">' + screen + '</span>';
+    var bar = '<span class="device__bar" aria-hidden="true"><i></i><i></i><i></i><b></b></span>';
+    return '<div class="device device--laptop"><div class="device__lid"><span class="device__cam" aria-hidden="true"></span><div class="device__screen">' + bar + shot + '</div></div><div class="device__base" aria-hidden="true"></div></div>';
   }
 
   function renderProjects() {
@@ -454,14 +500,54 @@
     $("[data-page-tagline]").textContent = d.tagline;
     $("[data-page-does]").innerHTML = d.does.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("");
     $("[data-page-count]").textContent = pageProjects.length + " " + d.short + " projects.";
-    $("[data-other-doors]").innerHTML = DISCIPLINES.filter(function (x) { return x.id !== d.id; }).map(function (x) {
-      return '<li><a class="other-door glass" href="' + esc(pageFor(x.id)) + '">' +
-        icon(x.icon) +
-        '<span class="other-door__text"><span class="other-door__title">' + esc(x.label) + '</span>' +
-        '<span class="other-door__count">' + projectsFor(x.id).length + ' projects</span></span>' +
-        icon("arrow-right") +
-        '</a></li>';
+    $("[data-other-doors]").innerHTML = otherDoorsMarkup(d.id);
+  }
+
+  // certificates.html: highlights, the card grid and the other doors
+  function renderCertificatesPage() {
+    var grid = $("[data-certs]");
+    if (PAGE !== "certificates" || !grid) return;
+    $("[data-cert-highlights]").innerHTML = CERTIFICATES.map(function (c) { return '<li>' + esc(c.short) + '</li>'; }).join("");
+    $("[data-cert-count]").textContent = CERTIFICATES.length + " certificates.";
+    grid.innerHTML = CERTIFICATES.map(function (c, idx) {
+      var im = c.images[0];
+      return (
+        '<li><button class="cert-card glass" type="button" data-open-cert="' + esc(c.id) + '">' +
+          '<span class="cert-card__media"><img src="' + esc(im.thumb || im.src) + '" width="' + im.w + '" height="' + im.h + '" alt=""' + (idx > 1 ? ' loading="lazy"' : "") + ' decoding="async"></span>' +
+          '<span class="cert-card__body">' +
+            '<span class="cert-card__kind">' + icon(c.kind === "Award" ? "award" : "sparkle", "icon--sm") + esc(c.kind) + '</span>' +
+            '<span class="cert-card__title">' + esc(c.title) + '</span>' +
+            (c.note ? '<span class="cert-card__note">' + esc(c.note) + '</span>' : "") +
+            '<span class="cert-card__meta">' + esc(c.event) + '<br>' + esc(c.issuer) + '</span>' +
+            '<span class="cert-card__date">' + esc(c.date) + '</span>' +
+          '</span>' +
+          '<span class="sr-only">View certificate</span>' +
+        '</button></li>'
+      );
     }).join("");
+    grid.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-open-cert]");
+      if (b) openCertificate(b.getAttribute("data-open-cert"), b);
+    });
+    $("[data-other-doors]").innerHTML = otherDoorsMarkup("certificates");
+  }
+
+  /* Tools strip under the hero. The list is drawn twice so the scroll loops
+     seamlessly; screen readers only get the first copy. */
+  function renderTools() {
+    var track = $("[data-tools]");
+    if (!track || !TOOLS.length) return;
+    var items = TOOLS.map(function (t) {
+      return '<li class="tool"><span class="tool__tile" aria-hidden="true" style="background:' + esc(t.bg) + ';color:' + esc(t.fg) + '">' + esc(t.abbr) + '</span>' + esc(t.name) + '</li>';
+    }).join("");
+    track.innerHTML = '<ul class="tools__list">' + items + '</ul><ul class="tools__list tools__list--copy" aria-hidden="true">' + items + '</ul>';
+    var section = track.closest(".tools");
+    var btn = $("[data-tools-pause]");
+    if (btn) btn.addEventListener("click", function () {
+      var paused = btn.getAttribute("aria-pressed") !== "true";
+      btn.setAttribute("aria-pressed", String(paused));
+      section.classList.toggle("is-paused", paused);
+    });
   }
 
   /* ----------------------------------------------------------------------
@@ -489,7 +575,7 @@
                 '<li><button class="tl-item glass" type="button" data-open="' + esc(p.id) + '">' +
                   thumb +
                   '<span class="tl-item__text"><span class="tl-item__title">' + esc(p.short) + (p.year ? ' <span class="tl-item__year">' + esc(p.year) + '</span>' : "") + '</span>' +
-                  '<span class="tl-item__ctx">' + esc(p.context) + '</span></span>' +
+                  '<span class="tl-item__ctx">' + esc(p.journeyLabel || p.context) + '</span></span>' +
                   icon("arrow-up-right", "tl-item__arrow") +
                   '<span class="sr-only">Open case study</span>' +
                 '</button></li>'
@@ -533,6 +619,8 @@
       }
       var nxt = e.target.closest("[data-next-project]");
       if (nxt) openModal(nxt.getAttribute("data-next-project"), lastTrigger, true);
+      var nxtCert = e.target.closest("[data-next-cert]");
+      if (nxtCert) openCertificate(nxtCert.getAttribute("data-next-cert"), lastTrigger, true);
     });
 
     // On the document: clicking plain text moves focus out of the dialog
@@ -553,8 +641,11 @@
   }
 
   function openFromHash() {
+    if (!modal.hidden) return;
     var m = /^#case-(.+)$/.exec(location.hash);
-    if (m && projectById(m[1]) && modal.hidden) openModal(m[1], null);
+    if (m && projectById(m[1])) openModal(m[1], null);
+    var c = /^#cert-(.+)$/.exec(location.hash);
+    if (c && certById(c[1])) openCertificate(c[1], null);
   }
 
   function trapFocus(e) {
@@ -587,33 +678,42 @@
 
     var gallery;
     if (hasGallery) {
-      var first = p.images[0];
-      gallery =
-        '<div class="gallery" data-gallery>' +
-          '<figure class="gallery__main">' +
-            '<div class="gallery__frame">' +
-              '<img data-gal-img src="' + esc(first.src) + '" width="' + first.w + '" height="' + first.h + '" alt="' + esc(first.alt) + '" decoding="async">' +
-            '</div>' +
-            (p.images.length > 1
-              ? '<button class="gallery__nav gallery__nav--prev icon-btn" type="button" data-gal-prev aria-label="Previous image">' + icon("arrow-left") + '</button>' +
-                '<button class="gallery__nav gallery__nav--next icon-btn" type="button" data-gal-next aria-label="Next image">' + icon("arrow-right") + '</button>'
-              : "") +
-            '<figcaption class="gallery__caption"><span data-gal-count>1 / ' + p.images.length + '</span> <span data-gal-cap>' + esc(first.alt) + '</span></figcaption>' +
-          '</figure>' +
-          (p.images.length > 1
-            ? '<div class="gallery__thumbs" role="group" aria-label="Choose an image">' + p.images.map(function (im, i) {
-                return '<button class="gallery__thumb" type="button" data-thumb="' + i + '" aria-label="Image ' + (i + 1) + ' of ' + p.images.length + '" aria-pressed="' + (i === 0) + '">' +
-                  '<img src="' + esc(im.src) + '" width="' + im.w + '" height="' + im.h + '" alt="" loading="lazy" decoding="async"></button>';
-              }).join("") + '</div>'
-            : "") +
-        '</div>';
+      gallery = galleryMarkup(p.images);
     } else if (p.placeholder === "kapenero") {
       gallery = '<div class="gallery"><div class="gallery__frame gallery__frame--kape">' + kapeneroScreen(true) + '</div>' +
         '<p class="gallery__note">Screenshots coming soon. This is a styled preview in the site\'s coffee palette.</p></div>';
     } else {
       gallery = "";
     }
+    return caseMarkup(p, discs, next, gallery);
+  }
 
+  // Main image, arrows and thumbnails; used by case studies and certificates
+  function galleryMarkup(images) {
+    var first = images[0], many = images.length > 1;
+    return (
+      '<div class="gallery" data-gallery>' +
+        '<figure class="gallery__main">' +
+          '<div class="gallery__frame">' +
+            '<img data-gal-img src="' + esc(first.src) + '" width="' + first.w + '" height="' + first.h + '" alt="' + esc(first.alt) + '" decoding="async">' +
+          '</div>' +
+          (many
+            ? '<button class="gallery__nav gallery__nav--prev icon-btn" type="button" data-gal-prev aria-label="Previous image">' + icon("arrow-left") + '</button>' +
+              '<button class="gallery__nav gallery__nav--next icon-btn" type="button" data-gal-next aria-label="Next image">' + icon("arrow-right") + '</button>'
+            : "") +
+          '<figcaption class="gallery__caption"><span data-gal-count>1 / ' + images.length + '</span> <span data-gal-cap>' + esc(first.alt) + '</span></figcaption>' +
+        '</figure>' +
+        (many
+          ? '<div class="gallery__thumbs" role="group" aria-label="Choose an image">' + images.map(function (im, i) {
+              return '<button class="gallery__thumb" type="button" data-thumb="' + i + '" aria-label="Image ' + (i + 1) + ' of ' + images.length + '" aria-pressed="' + (i === 0) + '">' +
+                '<img src="' + esc(im.thumb || im.src) + '" width="' + im.w + '" height="' + im.h + '" alt="" loading="lazy" decoding="async"></button>';
+            }).join("") + '</div>'
+          : "") +
+      '</div>'
+    );
+  }
+
+  function caseMarkup(p, discs, next, gallery) {
     var links = (p.links || []).map(function (l) {
       return '<a class="btn btn--ghost btn--sm" href="' + esc(l.href) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label) + ' ' + icon("arrow-up-right") + '<span class="sr-only"> (opens in a new tab)</span></a>';
     }).join("");
@@ -639,6 +739,23 @@
         links +
         '<button class="btn btn--ghost" type="button" data-next-project="' + esc(next.id) + '">Next: ' + esc(next.short) + ' ' + icon("arrow-right") + '</button>' +
       '</footer>'
+    );
+  }
+
+  function buildCertModal(c) {
+    var idx = CERTIFICATES.indexOf(c);
+    var next = CERTIFICATES[(idx + 1) % CERTIFICATES.length];
+    return (
+      '<header class="case__head">' +
+        '<p class="case__context"><span class="badge">' + icon(c.kind === "Award" ? "award" : "sparkle", "icon--sm") + ' ' + esc(c.kind) + '</span>' + esc(c.issuer) + '</p>' +
+        '<h2 class="case__title" id="case-title" tabindex="-1">' + esc(c.title) + '</h2>' +
+        '<p class="case__summary">' + esc(c.event) + ' &middot; ' + esc(c.date) + '</p>' +
+        (c.note ? '<p class="case__summary">' + esc(c.note) + '</p>' : "") +
+      '</header>' +
+      galleryMarkup(c.images) +
+      (CERTIFICATES.length > 1
+        ? '<footer class="case__foot"><button class="btn btn--ghost" type="button" data-next-cert="' + esc(next.id) + '">Next: ' + esc(next.short) + ' ' + icon("arrow-right") + '</button></footer>'
+        : "")
     );
   }
 
@@ -669,11 +786,22 @@
   function openModal(id, trigger, replacing) {
     var p = projectById(id);
     if (!p || !modal) return;
+    showInModal(p, buildModal(p), "case-" + p.id, "Close case study", trigger, replacing);
+  }
+
+  function openCertificate(id, trigger, replacing) {
+    var c = certById(id);
+    if (!c || !modal) return;
+    showInModal(c, buildCertModal(c), "cert-" + c.id, "Close certificate", trigger, replacing);
+  }
+
+  function showInModal(item, html, hash, closeLabel, trigger, replacing) {
     clearTimeout(closeTimer);
     if (!replacing) lastTrigger = trigger || document.activeElement;
-    galleryProject = p;
+    galleryProject = item;
     galleryIndex = 0;
-    modalBody.innerHTML = buildModal(p);
+    modalBody.innerHTML = html;
+    $(".modal__close", modal).setAttribute("aria-label", closeLabel);
     modalBody.scrollTop = 0;
     $(".modal__dialog", modal).scrollTop = 0;
 
@@ -684,7 +812,7 @@
       void modal.offsetWidth;
       modal.classList.add("is-open");
     }
-    if (history.replaceState) history.replaceState(null, "", "#case-" + p.id);
+    if (history.replaceState) history.replaceState(null, "", "#" + hash);
     var title = $("#case-title", modal);
     if (title) title.focus({ preventScroll: true });
   }
@@ -751,6 +879,8 @@
   renderDoors();
   renderFilters();
   renderDisciplinePage();
+  renderCertificatesPage();
+  renderTools();
   renderProjects();
   renderTimeline();
   initModal();

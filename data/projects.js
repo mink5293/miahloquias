@@ -3,6 +3,7 @@
 
    DISCIPLINES  -> the two doors in the "Magic happens behind the doors" section.
    PROJECTS     -> every project card, case study and timeline entry.
+   CERTIFICATES -> the third door and certificates.html (at the end of this file).
 
    Project fields
    - id          unique, lowercase, used in links: #project-litera scrolls to the card, #case-litera opens the case study
@@ -12,12 +13,15 @@
    - disciplines any of: "web", "app"
    - stage       "early" | "middle" | "final"  (Journey timeline group)
    - journeyOrder position on the Journey timeline (1 = earliest)
+   - journeyLabel optional short line under the name on the Journey timeline
+                 (defaults to context; keep it short so the cards stay one size)
    - year        leave "" unless you know the exact year
-   - device      "laptop" | "phone" | "tablet"  (frame used on the card)
-   - cover       image shown inside the device frame on the card
-   - coverCrop   optional: { top: 0.1, bottom: 0.05, x: 50 } trims that fraction of the
-                 cover's height (e.g. browser tabs or a taskbar in a screenshot);
-                 x picks the visible part left to right (0 = left, 50 = centre, 100 = right)
+   - device      "laptop" | "phone" | "tablet" | "icon"  (frame used on the card;
+                 "icon" shows the cover on its own, e.g. an app logo)
+   - cover       image shown inside the device frame on the card (one of the images)
+   - coverCrop   optional: { top: 0.1, bottom: 0.05 } trims that fraction of the cover's
+                 height (e.g. browser tabs or a taskbar in a screenshot). The laptop frame
+                 always shows the full width and takes its height from what is left.
    - images      gallery images for the case study: { src, w, h, alt }
    - placeholder optional: "kapenero" draws a styled coffee-theme screen instead of an image
    - links       optional: [{ label: "Live site", href: "https://..." }]
@@ -54,8 +58,8 @@ window.DISCIPLINES = [
 
 /* Journey timeline stages. Rename these to real years (e.g. "2022 to 2023") once you have them. */
 window.STAGES = [
-  { id: "early",  label: "Early years",  note: "Learning the foundations: HTML, CSS, JavaScript and human-computer interaction." },
-  { id: "middle", label: "Middle years", note: "Designing for real people: startup concepts and a booking system for local tourism." },
+  { id: "early",  label: "Early years",  note: "Learning the foundations: designing app screens for a startup concept and an HCI class." },
+  { id: "middle", label: "Middle years", note: "Building for real people: a tourism booking system, a café website and an OJT app." },
   { id: "final",  label: "Final year",   note: "Systems for real offices and schools, ending with a defended capstone." }
 ];
 
@@ -63,6 +67,7 @@ window.PROJECTS = [
   {
     id: "litera",
     journeyOrder: 7,
+    journeyLabel: "Capstone, defended",
     title: "LitEra: AI-Powered Adaptive Reading Assessment",
     short: "LitEra",
     context: "4th-year capstone, defended",
@@ -129,6 +134,7 @@ window.PROJECTS = [
   {
     id: "aniniy",
     journeyOrder: 4,
+    journeyLabel: "Tourism booking",
     title: "Anini-y Tourism Booking with QR Check-In",
     short: "Anini-y Tourism",
     context: "Booking and reservation system",
@@ -148,7 +154,7 @@ window.PROJECTS = [
       "Analytics for the LGU tourism office"
     ],
     cover: "assets/img/projects/aniniy-1.webp",
-    coverCrop: { top: 0.1, bottom: 0.054, x: 50 },
+    coverCrop: { top: 0.1, bottom: 0.1 },
     images: [
       { src: "assets/img/projects/aniniy-1.webp", w: 1600, h: 900, alt: "Anini-y Tourism home page with the headline Book Your Visit Now over an aerial view of an island with a lighthouse" },
       { src: "assets/img/projects/aniniy-2.webp", w: 1600, h: 900, alt: "Anini-y Tourism attraction cards for Nogas Island, Sira-an Hot Spring and Bantigue Marine Sanctuary with Book Now buttons" },
@@ -163,9 +169,9 @@ window.PROJECTS = [
     short: "OJT Portal",
     context: "Mobile app",
     disciplines: ["app"],
-    stage: "final",
+    stage: "middle",
     year: "",
-    device: "phone",
+    device: "icon",
     summary: "A four-role mobile app that replaces paper logbooks for OJT attendance, hours, tasks, reports and evaluations.",
     role: "UI/UX design and app development",
     tags: ["Mobile app", "Firebase Auth", "Firestore", "Role-based routing"],
@@ -180,7 +186,7 @@ window.PROJECTS = [
       "Admin user management with role and status filters",
       "Firebase Auth + Firestore with role-based routing"
     ],
-    cover: "assets/img/projects/ojt-1.webp",
+    cover: "assets/img/projects/ojt-logo.webp",
     images: [
       { src: "assets/img/projects/ojt-1.webp", w: 900, h: 2050, alt: "OJT Portal admin Users screen with search and role and status filters" },
       { src: "assets/img/projects/ojt-logo.webp", w: 814, h: 797, alt: "OJT Portal app icon: a friendly white polar bear on blue" }
@@ -189,12 +195,12 @@ window.PROJECTS = [
   },
   {
     id: "healcare",
-    journeyOrder: 3,
+    journeyOrder: 2,
     title: "HealCare+",
     short: "HealCare+",
     context: "Startup concept",
     disciplines: ["app"],
-    stage: "middle",
+    stage: "early",
     year: "",
     device: "phone",
     summary: "A home-healthcare app concept for booking verified nurses for home visits, with a fast emergency flow.",
@@ -218,7 +224,7 @@ window.PROJECTS = [
   },
   {
     id: "irss",
-    journeyOrder: 2,
+    journeyOrder: 1,
     title: "IRSS: Intelligent Road Safety System",
     short: "IRSS",
     context: "HCI 102",
@@ -247,12 +253,12 @@ window.PROJECTS = [
   },
   {
     id: "kapenero",
-    journeyOrder: 1,
+    journeyOrder: 3,
     title: "Kapenero Coffee Shop Website",
     short: "Kapenero",
     context: "WS 101",
     disciplines: ["web"],
-    stage: "early",
+    stage: "middle",
     year: "",
     device: "laptop",
     summary: "A promotional website for a scenic open-air café in San Jose, Antique, with a digital menu and a 360° virtual tour.",
@@ -273,5 +279,80 @@ window.PROJECTS = [
       { src: "assets/img/projects/kapenero-1.webp", w: 1600, h: 909, alt: "Kapenero home page with the headline Where Coffee Meets Nature over a photo of the café terrace, beside its neon coffee cup sign" }
     ],
     links: []
+  }
+];
+
+/* Tools: the "Tools I've used" strip under the hero on index.html.
+   abbr is the short text on the coloured tile; bg and fg are the tile's colours. */
+window.TOOLS = [
+  { name: "Java",             abbr: "J",   bg: "#E76F00", fg: "#FFFFFF" },
+  { name: "JavaScript",       abbr: "JS",  bg: "#F7DF1E", fg: "#1B1630" },
+  { name: "HTML5",            abbr: "H5",  bg: "#E34F26", fg: "#FFFFFF" },
+  { name: "CSS3",             abbr: "C3",  bg: "#1572B6", fg: "#FFFFFF" },
+  { name: "Bootstrap",        abbr: "B",   bg: "#7952B3", fg: "#FFFFFF" },
+  { name: "React.js",         abbr: "Re",  bg: "#20232A", fg: "#61DAFB" },
+  { name: "MySQL",            abbr: "SQL", bg: "#00758F", fg: "#FFFFFF" },
+  { name: "Figma",            abbr: "F",   bg: "#A259FF", fg: "#FFFFFF" },
+  { name: "Canva",            abbr: "C",   bg: "#00A3AD", fg: "#FFFFFF" },
+  { name: "Microsoft Office", abbr: "MS",  bg: "#D83B01", fg: "#FFFFFF" },
+  { name: "Google Workspace", abbr: "G",   bg: "#1A73E8", fg: "#FFFFFF" },
+  { name: "PHP",              abbr: "php", bg: "#777BB4", fg: "#FFFFFF" },
+  { name: "Python",           abbr: "Py",  bg: "#3776AB", fg: "#FFD43B" }
+];
+
+/* Certificates: the third door and certificates.html.
+   Images are in assets/img/certificates/: name.webp (large) and name-sm.webp (cards, thumbnails).
+   - kind   "Award" | "Completion" | "Participation" | "Attendance"
+   - short  shorter name used in lists */
+window.CERTIFICATES = [
+  {
+    id: "hackathon",
+    title: "First Place and Best UI/UX",
+    short: "Hackathon: First Place and Best UI/UX",
+    kind: "Award",
+    note: "Won with my team. I built the frontend of our entry.",
+    event: "ITD Technolympics: Hackathon, ITD Week 2026",
+    issuer: "St. Anthony's College, Information Technology Department",
+    date: "October 13, 2026",
+    images: [
+      { src: "assets/img/certificates/hackathon-best-uiux.webp", thumb: "assets/img/certificates/hackathon-best-uiux-sm.webp", w: 1580, h: 1118, alt: "Certificate of Recognition for Best UI/UX in the ITD Technolympics Hackathon during ITD Week 2026, given on October 13, 2026" },
+      { src: "assets/img/certificates/hackathon-awards.webp", thumb: "assets/img/certificates/hackathon-awards-sm.webp", w: 1536, h: 765, alt: "The First Place and Best UI/UX certificates from the ITD Technolympics Hackathon side by side" }
+    ]
+  },
+  {
+    id: "masterkey",
+    title: "MASTERKEY: Governing Data, Ensuring Quality, Mastering Information",
+    short: "MASTERKEY data webinar, WVSU",
+    kind: "Participation",
+    event: "Webinar via Zoom",
+    issuer: "West Visayas State University, College of ICT",
+    date: "October 24, 2026",
+    images: [
+      { src: "assets/img/certificates/masterkey-webinar.webp", thumb: "assets/img/certificates/masterkey-webinar-sm.webp", w: 1600, h: 1132, alt: "Certificate of Participation from West Visayas State University for the MASTERKEY webinar on October 24, 2026, presented to Miah Mae C. Loquias" }
+    ]
+  },
+  {
+    id: "bootcamp",
+    title: "Startup Summer Bootcamp",
+    short: "Five-week Startup Summer Bootcamp",
+    kind: "Completion",
+    event: "Five weeks, June 16 to July 18, 2025",
+    issuer: "St. Anthony's College, Information Technology Department",
+    date: "July 18, 2025",
+    images: [
+      { src: "assets/img/certificates/startup-bootcamp.webp", thumb: "assets/img/certificates/startup-bootcamp-sm.webp", w: 1580, h: 1222, alt: "Certificate of Completion for the five-week Startup Summer Bootcamp at St. Anthony's College, presented to Miah Mae C. Loquias on July 18, 2025" }
+    ]
+  },
+  {
+    id: "startup-awareness",
+    title: "Startup Awareness: Startup Orientation",
+    short: "Startup orientation, DICT",
+    kind: "Attendance",
+    event: "Held at St. Anthony's College",
+    issuer: "DICT Region VI",
+    date: "April 8, 2025",
+    images: [
+      { src: "assets/img/certificates/startup-awareness.webp", thumb: "assets/img/certificates/startup-awareness-sm.webp", w: 1600, h: 1131, alt: "Certificate of Attendance from DICT Region VI for the Startup Awareness orientation at St. Anthony's College on April 8, 2025, given to Miah Mae C. Loquias" }
+    ]
   }
 ];
