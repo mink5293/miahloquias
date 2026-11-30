@@ -399,7 +399,7 @@ strong { color: var(--text); font-weight: 700; }
 /* The min() floors in these headings only bite below 320px or with enlarged text,
    so the Syne words still fit the screen width. */
 .section__title { font-size: clamp(min(2.25rem, 11.25vw), 5vw, 4rem); }
-.section__lead { margin-top: var(--s-2); color: var(--muted); font-size: 1.125rem; max-width: 60ch; }
+.section__lead { margin-top: var(--s-2); color: var(--muted); font-size: 1.125rem; max-width: 60ch; text-wrap: pretty; }
 
 /* 4. Header / nav ---------------------------------------------------------- */
 .site-header {
@@ -563,6 +563,7 @@ strong { color: var(--text); font-weight: 700; }
 .role-tag[data-index="1"] { transform: rotate(1.5deg); }
 .role-tag[data-index="2"] { transform: rotate(-1deg); }
 .role-tag[data-index="3"] { transform: rotate(2deg); }
+.role-tag[data-index="5"] { transform: rotate(-1.5deg); }
 .role-tag__caret {
   width: 3px; height: 0.95em;
   margin-left: 4px;
@@ -663,6 +664,9 @@ strong { color: var(--text); font-weight: 700; }
 .tools__pause[aria-pressed="true"] .tools__icon-pause { display: none; }
 .tools__pause[aria-pressed="true"] .tools__icon-play { display: block; }
 .tools__viewport {
+  /* lines up with the page content on wide screens, edge to edge on smaller ones */
+  max-width: calc(var(--container) - 2 * var(--s-3));
+  margin-inline: auto;
   overflow: hidden;
   padding-block: var(--s-2);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
@@ -695,14 +699,15 @@ strong { color: var(--text); font-weight: 700; }
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  /* the outer ring keeps a white tile (Notion) visible on the light theme */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 1px var(--border);
 }
 @keyframes tools-scroll { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   /* No motion: show every tool at once, wrapped and centred */
   .tools__track { animation: none; width: auto; }
   .tools__list { flex-wrap: wrap; justify-content: center; padding-inline: var(--s-3); }
-  .tools__list--copy, .tools__pause { display: none; }
+  .tools__list--copy, .tool--fill, .tools__pause { display: none; }
   .tools__viewport { -webkit-mask-image: none; mask-image: none; }
 }
 
@@ -1481,10 +1486,45 @@ strong { color: var(--text); font-weight: 700; }
   .page-hero__grid, .other-doors { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
   .other-doors { gap: var(--s-2); }
 }
-/* Home page "Where to next?": one card per page */
-.other-doors--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 68.6875em) { .other-doors--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 39.9375em) { .other-doors--4 { grid-template-columns: minmax(0, 1fr); } }
+/* Home page previews ------------------------------------------------------ */
+.doors--home { margin-top: var(--s-2); }
+/* Featured projects: three compact cards */
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-radius: var(--r-lg);
+  transition: border-color 0.4s ease, transform 0.4s var(--ease);
+}
+.feature:hover { border-color: var(--border-strong); transform: translateY(-3px); }
+.feature .feature__stage { min-height: 240px; padding: var(--s-4) var(--s-3); }
+.feature .device--phone { width: min(150px, 46%); }
+.feature .device--icon { width: min(46%, 180px); }
+.feature__body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--s-1); padding: 0 var(--s-1) var(--s-1); }
+.feature__title { font-size: 1.375rem; line-height: 1.2; }
+.feature__summary { color: var(--muted); font-size: 0.9375rem; }
+.feature__cta { margin-top: auto; } /* buttons line up along the bottom of the row */
+/* Journey in brief: the three stages side by side */
+.journey-brief { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.journey-brief__stage { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); padding: var(--s-3); border-radius: var(--r-lg); }
+.journey-brief__num {
+  display: grid; place-items: center;
+  width: 40px; height: 40px;
+  margin-bottom: var(--s-1);
+  border-radius: 50%;
+  border: 2px solid var(--violet-300);
+  box-shadow: 0 0 20px -4px rgba(167, 139, 250, 0.8);
+  font-weight: 700;
+}
+.journey-brief__stage:last-child .journey-brief__num { border-color: var(--warm); box-shadow: 0 0 20px -4px rgba(255, 184, 107, 0.8); }
+.journey-brief__label { font-size: 1.5rem; }
+.journey-brief__note { color: var(--muted); font-size: 0.9375rem; }
+.journey-brief .tags { margin-top: auto; padding-top: var(--s-1); }
+@media (max-width: 59.9375em) {
+  .features, .journey-brief { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Separate pages ---------------------------------------------------------- */
 /* The first section of Work, Projects, Journey and Contact clears the fixed header */
@@ -1494,10 +1534,6 @@ strong { color: var(--text); font-weight: 700; }
 .footer.footer--slim { padding-top: 0; }
 .footer--slim .footer__bottom { margin-top: 0; }
 .noscript-note a { text-decoration: underline; text-underline-offset: 3px; }
-/* A soft cross-fade between pages in browsers that support it */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-}
 
 /* Theme toggle: shows the theme you would switch to ------------------------ */
 .theme-toggle { flex: none; }

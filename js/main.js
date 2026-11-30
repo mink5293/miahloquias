@@ -10,6 +10,7 @@
   var STAGES = window.STAGES || [];
   var CERTIFICATES = window.CERTIFICATES || [];
   var TOOLS = window.TOOLS || [];
+  var HOME_FEATURED = window.HOME_FEATURED || [];
 
   var reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   var finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -55,7 +56,12 @@
   if (PAGE === "home") {
     var moved = { "#work": "work.html", "#projects": "projects.html", "#journey": "journey.html", "#contact": "contact.html" };
     if (moved[location.hash]) { location.replace(moved[location.hash]); return; }
-    if (/^#case-/.test(location.hash)) { location.replace("projects.html" + location.hash); return; }
+    // The home page previews a few projects (HOME_FEATURED); "Next" in a case study cycles through them
+    var featured = HOME_FEATURED.map(projectById).filter(Boolean);
+    pageProjects = featured.length ? featured : PROJECTS.slice(0, 3);
+    // A case study that isn't one of those opens on the Projects page
+    var caseId = (/^#case-(.+)$/.exec(location.hash) || [])[1];
+    if (caseId && pageProjects.indexOf(projectById(caseId)) === -1) { location.replace("projects.html" + location.hash); return; }
   }
 
   // Every door: one per discipline, then certificates when there are any
@@ -159,7 +165,7 @@
     var el = $("[data-role]");
     if (!el) return;
     var tag = el.parentElement;
-    var roles = ["Full-Stack Developer", "UI/UX Designer", "Frontend Developer", "Web Developer", "App Developer"];
+    var roles = ["Full-Stack Developer", "Agentic Developer", "UI/UX Designer", "Frontend Developer", "Web Developer", "App Developer"];
     var i = 0, timer = null, running = true;
 
     function schedule(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); }
@@ -261,7 +267,8 @@
         // On touch, the first tap opens the door and shows what is inside;
         // tapping the open door again (or the panel button) goes to its page.
         // Otherwise the link is followed as normal.
-        if (lastPointer === "touch" && !wasOpenOnPress) {
+        // (Only where a panel shows what is inside: the home page doors go straight in.)
+        if (lastPointer === "touch" && !wasOpenOnPress && doorPanel) {
           e.preventDefault();
           setActiveDoor(id);
         }
@@ -530,10 +537,33 @@
   function renderTools() {
     var track = $("[data-tools]");
     if (!track || !TOOLS.length) return;
-    var items = TOOLS.map(function (t) {
-      return '<li class="tool"><span class="tool__tile" aria-hidden="true" style="background:' + esc(t.bg) + ';color:' + esc(t.fg) + '">' + esc(t.abbr) + '</span>' + esc(t.name) + '</li>';
-    }).join("");
+    function tool(t, extra) {
+      return '<li class="tool' + (extra ? ' tool--fill" aria-hidden="true"' : '"') + '><span class="tool__tile" aria-hidden="true" style="background:' + esc(t.bg) + ';color:' + esc(t.fg) + '">' + esc(t.abbr) + '</span>' + esc(t.name) + '</li>';
+    }
+    var items = TOOLS.map(function (t) { return tool(t); }).join("");
+    var extraSet = TOOLS.map(function (t) { return tool(t, true); }).join("");
     track.innerHTML = '<ul class="tools__list">' + items + '</ul><ul class="tools__list tools__list--copy" aria-hidden="true">' + items + '</ul>';
+    var lists = $$(".tools__list", track);
+    var viewport = track.parentElement;
+    var lastWidth = 0;
+    // The strip loops by sliding exactly one list's width, so each list has to be at
+    // least as wide as the strip. On wide screens the tools repeat until it is;
+    // before, a 1920px screen showed a gap at the end of every loop.
+    function fill() {
+      var w = viewport.clientWidth;
+      if (!w || w === lastWidth) return;
+      lastWidth = w;
+      lists.forEach(function (l) { l.innerHTML = items; });
+      var copies = Math.max(1, Math.ceil(w / lists[0].getBoundingClientRect().width));
+      var html = items + new Array(copies).join(extraSet);
+      lists.forEach(function (l) { l.innerHTML = html; });
+      // the same gentle speed (about 28px a second) however long the list is
+      track.style.animationDuration = Math.round(lists[0].getBoundingClientRect().width / 28) + "s";
+    }
+    fill();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lastWidth = 0; fill(); });
+    var resizeTimer;
+    window.addEventListener("resize", function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(fill, 150); });
     var section = track.closest(".tools");
     var btn = $("[data-tools-pause]");
     if (btn) btn.addEventListener("click", function () {
@@ -541,6 +571,49 @@
       btn.setAttribute("aria-pressed", String(paused));
       section.classList.toggle("is-paused", paused);
     });
+  }
+
+  /* Home page previews: a few featured projects and the journey in brief.
+     Each section links to its full page. */
+  function renderFeatured() {
+    var wrap = $("[data-featured]");
+    $$("[data-project-total]").forEach(function (el) { el.textContent = PROJECTS.length; });
+    if (!wrap) return;
+    wrap.innerHTML = pageProjects.map(function (p) {
+      return (
+        '<article class="feature glass reveal" aria-labelledby="ftitle-' + esc(p.id) + '">' +
+          '<div class="project__stage project__stage--' + esc(p.device) + ' feature__stage">' + deviceMarkup(p) + '</div>' +
+          '<div class="feature__body">' +
+            '<p class="project__context">' + (p.featured ? '<span class="badge">' + icon("cap", "icon--sm") + ' Capstone</span>' : "") + esc(p.context) + '</p>' +
+            '<h3 class="feature__title" id="ftitle-' + esc(p.id) + '">' + esc(p.title) + '</h3>' +
+            '<p class="feature__summary">' + esc(p.summary) + '</p>' +
+            '<button class="btn btn--ghost btn--sm feature__cta" type="button" data-open="' + esc(p.id) + '">View case study<span class="sr-only">: ' + esc(p.short) + '</span> ' + icon("arrow-right") + '</button>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+    wrap.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-open]");
+      if (b) openModal(b.getAttribute("data-open"), b);
+    });
+  }
+
+  function renderJourneyBrief() {
+    var wrap = $("[data-journey-brief]");
+    if (!wrap) return;
+    var sorted = PROJECTS.slice().sort(function (a, b) { return (a.journeyOrder || 99) - (b.journeyOrder || 99); });
+    wrap.innerHTML = STAGES.map(function (s, sIdx) {
+      var items = sorted.filter(function (p) { return p.stage === s.id; });
+      if (!items.length) return "";
+      return (
+        '<li class="journey-brief__stage glass reveal">' +
+          '<span class="journey-brief__num" aria-hidden="true">' + (sIdx + 1) + '</span>' +
+          '<h3 class="journey-brief__label">' + esc(s.label) + '</h3>' +
+          '<p class="journey-brief__note">' + esc(s.note) + '</p>' +
+          '<ul class="tags" aria-label="Projects">' + items.map(function (p) { return '<li>' + esc(p.short) + '</li>'; }).join("") + '</ul>' +
+        '</li>'
+      );
+    }).join("");
   }
 
   /* ----------------------------------------------------------------------
@@ -869,6 +942,8 @@
   renderCertificatesPage();
   renderTools();
   renderProjects();
+  renderFeatured();
+  renderJourneyBrief();
   renderTimeline();
   initModal();
   initToTop();

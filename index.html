@@ -108,7 +108,7 @@
           <span class="hero__role-line">
             <span class="hero__iam">I am a</span>
             <span class="role-tag" aria-hidden="true"><span class="role-tag__text" data-role>Full-Stack Developer</span><span class="role-tag__caret"></span></span>
-            <span class="sr-only">Full-Stack Developer, UI/UX Designer, Frontend Developer, Web Developer and App Developer.</span>
+            <span class="sr-only">Full-Stack Developer, Agentic Developer, UI/UX Designer, Frontend Developer, Web Developer and App Developer.</span>
           </span>
         </h1>
         <p class="hero__lead reveal">I design and build interfaces people enjoy using, from Figma flows to working web platforms and mobile apps. Have an idea? I'll help turn it into something clear, friendly and easy to use.</p>
@@ -148,19 +148,58 @@
       </div>
     </section>
 
-    <!-- ============ EXPLORE: one card per page ============ -->
-    <section class="section" aria-labelledby="explore-title">
+    <!-- ============ PREVIEW: WORK (the three doors; the Work page has the full version) ============ -->
+    <section class="section doors-section" aria-labelledby="work-title">
       <div class="container">
-        <header class="section__head reveal">
-          <p class="eyebrow">Explore</p>
-          <h2 class="section__title" id="explore-title">Where to <span class="grad-text">next?</span></h2>
+        <header class="section__head section__head--row reveal">
+          <div>
+            <p class="eyebrow">What I do</p>
+            <h2 class="section__title" id="work-title">Magic happens <span class="grad-text">behind the doors.</span></h2>
+            <p class="section__lead">My web and app work, plus the certificates I've earned. Open a door to see what's behind it.</p>
+          </div>
+          <a class="btn btn--ghost" href="work.html">More about my work <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
         </header>
-        <ul class="other-doors other-doors--4 reveal">
-          <li><a class="other-door glass" href="work.html"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="other-door__text"><span class="other-door__title">Work</span><span class="other-door__count">Three doors: web, app and certificates</span></span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></li>
-          <li><a class="other-door glass" href="projects.html"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg><span class="other-door__text"><span class="other-door__title">Projects</span><span class="other-door__count">Case studies, first year to capstone</span></span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></li>
-          <li><a class="other-door glass" href="journey.html"><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg><span class="other-door__text"><span class="other-door__title">Journey</span><span class="other-door__count">How each project led to the next</span></span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></li>
-          <li><a class="other-door glass" href="contact.html"><svg class="icon" aria-hidden="true"><use href="#i-call"/></svg><span class="other-door__text"><span class="other-door__title">Contact</span><span class="other-door__count">Call, text or send me a message</span></span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a></li>
-        </ul>
+        <div class="doors doors--home" role="group" aria-label="Doors. Each one opens its own page." data-doors>
+          <!-- Doors are rendered from data/projects.js (DISCIPLINES) -->
+        </div>
+        <noscript>
+          <p class="glass noscript-note">Go to <a href="web.html">Web Development</a>, <a href="app.html">App Development</a> or <a href="certificates.html">Certificates</a>.</p>
+        </noscript>
+      </div>
+    </section>
+
+    <!-- ============ PREVIEW: PROJECTS (HOME_FEATURED in data/projects.js) ============ -->
+    <section class="section" aria-labelledby="featured-title">
+      <div class="container">
+        <header class="section__head section__head--row reveal">
+          <div>
+            <p class="eyebrow">Selected work</p>
+            <h2 class="section__title" id="featured-title">Featured <span class="grad-text">projects.</span></h2>
+          </div>
+          <a class="btn btn--ghost" href="projects.html">See all <span data-project-total></span> projects <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </header>
+        <div class="features" data-featured>
+          <!-- Filled by js/main.js -->
+        </div>
+        <noscript>
+          <p class="glass noscript-note">Turn on JavaScript to see the projects, or open the <a href="projects.html">Projects page</a>.</p>
+        </noscript>
+      </div>
+    </section>
+
+    <!-- ============ PREVIEW: JOURNEY ============ -->
+    <section class="section" aria-labelledby="journey-title">
+      <div class="container">
+        <header class="section__head section__head--row reveal">
+          <div>
+            <p class="eyebrow">Journey</p>
+            <h2 class="section__title" id="journey-title">From first lines of code <span class="grad-text">to a defended capstone.</span></h2>
+          </div>
+          <a class="btn btn--ghost" href="journey.html">See the full journey <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </header>
+        <ol class="journey-brief" data-journey-brief>
+          <!-- Filled by js/main.js -->
+        </ol>
       </div>
     </section>
 
@@ -204,6 +243,19 @@
   <button class="to-top" type="button" data-to-top aria-label="Back to top" title="Back to top">
     <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg>
   </button>
+
+  <!-- ============ CASE STUDY MODAL (featured projects) ============ -->
+  <div class="modal" id="case-modal" role="dialog" aria-modal="true" aria-labelledby="case-title" hidden data-modal>
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__dialog glass" role="document">
+      <button class="modal__close icon-btn" type="button" aria-label="Close case study" data-modal-close>
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <div class="modal__body" data-modal-body>
+        <!-- Filled by js/main.js -->
+      </div>
+    </div>
+  </div>
 
   <script src="data/projects.js"></script>
   <script src="js/main.js"></script>
