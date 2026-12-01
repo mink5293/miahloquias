@@ -423,15 +423,15 @@ strong { color: var(--text); font-weight: 700; }
   gap: var(--s-3);
 }
 .brand { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 44px; font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; }
+/* The owl logo: indigo with see-through cut-outs, so it sits on a white circle in both themes */
 .brand__mark {
   display: grid; place-items: center;
-  width: 2.25rem; height: 2.5rem; /* 36x40 at normal text size; grows with the letter */
-  border-radius: 18px 18px 6px 6px;
-  background: var(--grad);
-  color: #fff;
-  font-size: 1rem;
-  box-shadow: 0 6px 20px -6px rgba(192, 38, 211, 0.8);
+  width: 2.5rem; height: 2.5rem; /* 40px at normal text size; grows with the text */
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 1px var(--border), 0 6px 20px -6px rgba(192, 38, 211, 0.8);
 }
+.brand__mark img { width: 70%; height: 70%; object-fit: contain; }
 .brand__dot { color: var(--warm); }
 
 .nav__links {
